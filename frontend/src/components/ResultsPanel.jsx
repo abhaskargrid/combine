@@ -1,22 +1,24 @@
 import React from 'react';
-import { Download, ExternalLink, Activity, Zap, Clock, Box as BoxIcon, TrendingUp, TrendingDown, Sun, HelpCircle,BarChart2 } from 'lucide-react';
+import { Download, ExternalLink, Activity, Zap, Clock, Box as BoxIcon, TrendingUp, TrendingDown, Sun, HelpCircle, BarChart2 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
-const kpis = [
-  { label: 'Throughput', value: '850', unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
-  { label: 'Utilization', value: '91.2%', unit: '', trend: '8.3%', up: true, icon: Activity, color: 'text-green-500' },
-  { label: 'Avg. Cycle Time', value: '42.6', unit: 'sec', trend: '3.2%', up: false, icon: Clock, color: 'text-orange-500' },
-  { label: 'WIP', value: '62', unit: 'units', trend: '5.1%', up: true, icon: BoxIcon, color: 'text-purple-500' },
-  { label: 'Energy Usage', value: '12.4', unit: 'kWh', trend: '2.7%', up: true, icon: Zap, color: 'text-yellow-500' },
-];
+export default function ResultsPanel({ data }) {
+  // Use live data from the backend, or default to 0 if no simulation has run
+  const stats = data || { throughput: 0, utilization: 0, cycleTime: 0, wip: 0, energy: 0 };
 
-const mockLineData = [{ time: '00:00', v: 0 }, { time: '00:20', v: 500 }, { time: '00:40', v: 600 }, { time: '01:00', v: 800 }, { time: '02:00', v: 750 }];
-const mockPieData = [ { name: 'S1', value: 88, color: '#3b82f6' }, { name: 'S2', value: 92, color: '#10b981' }, { name: 'S3', value: 94, color: '#8b5cf6' } ];
+  const kpis = [
+    { label: 'Throughput', value: stats.throughput, unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
+    { label: 'Utilization', value: `${stats.utilization}%`, unit: '', trend: '8.3%', up: true, icon: Activity, color: 'text-green-500' },
+    { label: 'Avg. Cycle Time', value: stats.cycleTime || 0, unit: 'sec', trend: '3.2%', up: false, icon: Clock, color: 'text-orange-500' },
+    { label: 'WIP', value: stats.wip || 0, unit: 'units', trend: '5.1%', up: true, icon: BoxIcon, color: 'text-purple-500' },
+    { label: 'Energy Usage', value: stats.energy || 0, unit: 'kWh', trend: '2.7%', up: true, icon: Zap, color: 'text-yellow-500' },
+  ];
 
-export default function ResultsPanel() {
+  const mockLineData = [{ time: '00:00', v: 0 }, { time: '00:20', v: 500 }, { time: '00:40', v: 600 }, { time: '01:00', v: 800 }, { time: '02:00', v: 750 }];
+  const mockPieData = [ { name: 'S1', value: 88, color: '#3b82f6' }, { name: 'S2', value: 92, color: '#10b981' }, { name: 'S3', value: 94, color: '#8b5cf6' } ];
+
   return (
     <div className="p-6 h-full flex flex-col">
-      {/* Top Navbar Area */}
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-4 text-gray-400">
           <span className="text-sm">Project: <strong className="text-white font-medium">5 Station Assembly Line ▾</strong></span>
@@ -29,7 +31,6 @@ export default function ResultsPanel() {
         </div>
       </div>
 
-      {/* Header */}
       <div className="flex justify-between items-end mb-6">
         <div className="flex items-center gap-3">
           <div className="bg-[#1a1d27] p-2 rounded-lg border border-[#1f2937]">
@@ -50,26 +51,13 @@ export default function ResultsPanel() {
         </div>
       </div>
 
-      {/* Tabs */}
       <div className="flex gap-6 border-b border-[#1f2937] mb-6 text-sm">
         <button className="pb-3 border-b-2 border-purple-500 text-purple-400 font-medium">Overview</button>
         <button className="pb-3 text-gray-500">Model View</button>
         <button className="pb-3 text-gray-500">KPIs</button>
-        <button className="pb-3 text-gray-500">Logs</button>
-        <button className="pb-3 text-gray-500">Insights</button>
       </div>
 
-      {/* Scrollable Content Area */}
       <div className="flex-1 space-y-6">
-        {/* Model Overview Box */}
-        <div className="bg-[#13151a] border border-[#1f2937] rounded-xl p-5">
-          <h3 className="text-white font-medium text-sm mb-4">Model Overview</h3>
-          <div className="h-48 border border-[#1f2937] rounded-lg border-dashed flex items-center justify-center text-gray-600 bg-[#0b0c10]">
-            [ Assembly Line Schematic - Add SVG Here ]
-          </div>
-        </div>
-
-        {/* KPIs */}
         <div>
           <h3 className="text-white font-medium text-sm mb-4">Key Performance Indicators (KPIs)</h3>
           <div className="grid grid-cols-5 gap-4">
@@ -92,7 +80,6 @@ export default function ResultsPanel() {
           </div>
         </div>
 
-        {/* Charts Row */}
         <div className="grid grid-cols-3 gap-6 pb-6">
           <div className="col-span-2 bg-[#13151a] border border-[#1f2937] rounded-xl p-5">
             <h3 className="text-white font-medium text-sm mb-4">Throughput Over Time</h3>
@@ -119,7 +106,7 @@ export default function ResultsPanel() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-                 <span className="text-xl font-bold text-white">91.2%</span>
+                 <span className="text-xl font-bold text-white">{stats.utilization || 0}%</span>
                  <span className="text-[10px] text-gray-500">Average</span>
               </div>
             </div>

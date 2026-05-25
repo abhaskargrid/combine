@@ -4,10 +4,12 @@ from routes import auth, sessions, chat
 
 app = FastAPI(title="AI Harness API")
 
-# Allow frontend to communicate with backend
+# backend/main.py (Snippet)
+
+# Change this block:
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"], # Adjust if your frontend port differs
+    allow_origins=["http://localhost:5173", "http://localhost:3000"], # Add Vite's port here
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -1,99 +1,133 @@
-import React, { useState, useEffect } from 'react';
-import Sidebar from '../components/sidebar';
+import React, { useEffect, useState } from 'react';
 import ChatAssistant from '../components/ChatAssistant';
 import ResultsPanel from '../components/ResultsPanel';
-import { api } from '../api/client';
+import Sidebar from '../components/Sidebar';
+import { sessionApi } from '../api/sessionApi';
 
-export default function Dashboard() {
+export default function Dashboard({ user }) {
   const [activeSession, setActiveSession] = useState(null);
   const [messages, setMessages] = useState([]);
   const [simulationData, setSimulationData] = useState(null);
   const [isTyping, setIsTyping] = useState(false);
+  const [sessions, setSessions] = useState([]);
+  const [error, setError] = useState('');
 
-  // Auto-fetch session history when activeSession changes
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const loadSessions = async () => {
+      try {
+        const data = await sessionApi.getUserSessions(user.id);
+        setSessions(data);
+        setActiveSession((current) => current || data[0]?.id || null);
+        setError('');
+      } catch (err) {
+        setSessions([]);
+        setError(err.message);
+      }
+    };
+
+    loadSessions();
+  }, [user]);
+
   useEffect(() => {
     if (!activeSession) {
       setMessages([]);
       return;
     }
-    
+
     const loadSessionHistory = async () => {
       try {
-        const session = await api.getSession(activeSession);
-        if (session.messages) setMessages(session.messages);
+        const session = await sessionApi.getSession(activeSession);
+        setMessages(session.messages || []);
+        setError('');
       } catch (err) {
-        console.error("Could not load session history", err);
+        setMessages([]);
+        setError(err.message);
       }
     };
+
     loadSessionHistory();
   }, [activeSession]);
 
   const handleNewSession = async () => {
     try {
-      const newSession = await api.createSession();
+      const newSession = await sessionApi.createSession(user.id);
       setActiveSession(newSession.id);
       setMessages([]);
       setSimulationData(null);
+      setError('');
+
+      const data = await sessionApi.getUserSessions(user.id);
+      setSessions(data);
     } catch (err) {
-      console.error("Failed to start session", err);
+      console.error('Failed to start session', err);
+      setError(err.message);
     }
   };
 
   const handleClearChat = async () => {
     if (!activeSession) return;
+
     try {
-      await api.deleteSession(activeSession);
-      setActiveSession(null);
+      await sessionApi.deleteSession(activeSession);
       setMessages([]);
       setSimulationData(null);
+      setError('');
+
+      const data = await sessionApi.getUserSessions(user.id);
+      setSessions(data);
+      setActiveSession(data[0]?.id || null);
     } catch (err) {
-      console.error("Failed to delete session", err);
+      console.error('Failed to delete session', err);
+      setError(err.message);
     }
   };
 
   const handleSendMessage = async (text) => {
     if (!activeSession || !text.trim()) return;
 
-    // Optimistically update UI with user's message
     const userMsg = { sender: 'user', text };
-    setMessages(prev => [...prev, userMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     setIsTyping(true);
+    setError('');
 
     try {
-      const data = await api.sendMessage(activeSession, text);
-      
-      // Update UI with AI's message and new simulation data
-      setMessages(prev => [...prev, { sender: 'ai', text: data.reply }]);
-      if (data.simulation_data) {
-        setSimulationData(data.simulation_data);
-      }
+      const response = await sessionApi.sendMessage(activeSession, user.id, text);
+      setMessages(response.session?.messages || []);
+      setSimulationData(response.simulation_data || null);
     } catch (err) {
-      console.error("Failed to send message", err);
+      console.error('Failed to send message', err);
+      setMessages((prev) => prev.slice(0, -1));
+      setError(err.message);
     } finally {
       setIsTyping(false);
     }
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#0b0c10] text-gray-200 overflow-hidden font-sans">
-      <div className="w-64 flex-shrink-0 border-r border-[#1f2937] z-10">
-        <Sidebar 
-          activeSession={activeSession} 
+    <div className="flex h-screen w-full overflow-hidden bg-[#0b0c10] font-sans text-gray-200">
+      <div className="z-10 w-64 flex-shrink-0 border-r border-[#1f2937]">
+        <Sidebar
+          activeSession={activeSession}
           onNewSession={handleNewSession}
           onClearChat={handleClearChat}
+          sessions={sessions}
+          onSelectSession={setActiveSession}
         />
       </div>
-      
-      <div className="w-[420px] flex-shrink-0 bg-[#13151a] border-r border-[#1f2937] z-10">
-        <ChatAssistant 
+
+      <div className="z-10 w-[420px] flex-shrink-0 border-r border-[#1f2937] bg-[#13151a]">
+        <ChatAssistant
           activeSession={activeSession}
           messages={messages}
           isTyping={isTyping}
           onSendMessage={handleSendMessage}
+          error={error}
         />
       </div>
-      
-      <div className="flex-1 bg-[#0b0c10] overflow-y-auto">
+
+      <div className="flex-1 overflow-y-auto bg-[#0b0c10]">
         <ResultsPanel data={simulationData} />
       </div>
     </div>

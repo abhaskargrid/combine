@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Send, Bot, User, RefreshCw, Maximize2 } from 'lucide-react';
 
-export default function ChatAssistant({ activeSession, messages, isTyping, onSendMessage }) {
+export default function ChatAssistant({ activeSession, messages, isTyping, onSendMessage, error }) {
   const [input, setInput] = useState('');
   const suggestions = ["Build a model", "Optimize throughput", "Find bottlenecks", "Explain results"];
 
@@ -51,6 +51,11 @@ export default function ChatAssistant({ activeSession, messages, isTyping, onSen
           </div>
         ))}
         {isTyping && <div className="ml-8 text-sm text-gray-500 animate-pulse">Running simulation...</div>}
+        {error && (
+          <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            {error}
+          </div>
+        )}
       </div>
 
       <div className="p-5 pt-0">

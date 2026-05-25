@@ -1,31 +1,17 @@
-const BASE_URL = 'http://localhost:8000/api';
+import { createClient } from '@supabase/supabase-js';
 
-export const api = {
-  createSession: async (userId = "demo_user") => {
-    const res = await fetch(`${BASE_URL}/sessions?user_id=${userId}`, { method: 'POST' });
-    if (!res.ok) throw new Error("Failed to create session");
-    return res.json();
-  },
-  
-  getSession: async (sessionId) => {
-    const res = await fetch(`${BASE_URL}/sessions/${sessionId}`);
-    if (!res.ok) throw new Error("Session not found");
-    return res.json();
-  },
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-  deleteSession: async (sessionId) => {
-    const res = await fetch(`${BASE_URL}/sessions/${sessionId}`, { method: 'DELETE' });
-    if (!res.ok) throw new Error("Failed to delete session");
-    return res.json();
-  },
+if (
+  !supabaseUrl ||
+  !supabaseAnonKey ||
+  supabaseUrl === 'your_supabase_url' ||
+  supabaseAnonKey === 'your_supabase_anon_key'
+) {
+  throw new Error(
+    'Missing Supabase env vars. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in frontend/.env.'
+  );
+}
 
-  sendMessage: async (sessionId, text) => {
-    const res = await fetch(`${BASE_URL}/chat/${sessionId}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text })
-    });
-    if (!res.ok) throw new Error("Failed to send message");
-    return res.json();
-  }
-};
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);

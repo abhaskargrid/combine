@@ -4,12 +4,12 @@ import { MessageSquare, Folder, Box, Activity, BarChart2, History, Settings, Tra
 export default function Sidebar({ activeSession, onNewSession, onClearChat, onSelectSession, sessions = [] }) {
   const navItems = [
     { icon: MessageSquare, label: 'Chat', active: true },
-    { icon: Folder, label: 'Projects' },
-    { icon: Box, label: 'Models' },
-    { icon: Activity, label: 'Simulations' },
-    { icon: BarChart2, label: 'Results' },
+    // { icon: Folder, label: 'Projects' },
+    // { icon: Box, label: 'Models' },
+    // { icon: Activity, label: 'Simulations' },
+    // { icon: BarChart2, label: 'Results' },
     { icon: History, label: 'History' },
-    { icon: Settings, label: 'Settings' },
+    // { icon: Settings, label: 'Settings' },
   ];
 
   return (

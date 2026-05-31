@@ -1,18 +1,42 @@
-from pydantic import BaseModel
-from typing import List, Optional
 from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, Field
+
 
 class UserLogin(BaseModel):
     email: str
     password: str
 
-class ChatMessage(BaseModel):
-    sender: str  # 'user' or 'ai'
+
+class SessionCreateRequest(BaseModel):
+    user_id: str
+
+
+class MessageCreateRequest(BaseModel):
+    user_id: str
     text: str
-    timestamp: datetime = datetime.now()
+
+
+class ChatMessage(BaseModel):
+    id: str | None = None
+    sender: str
+    text: str
+    created_at: datetime | None = None
+    code: str | None = None
+
 
 class SessionBase(BaseModel):
     id: str
     user_id: str
-    created_at: datetime = datetime.now()
-    messages: List[ChatMessage] = []
+    created_at: datetime | None = None
+    messages: list[ChatMessage] = Field(default_factory=list)
+
+
+class ChatResponse(BaseModel):
+    user_message: ChatMessage
+    reply_message: ChatMessage
+    reply: str
+    code: str
+    simulation_data: dict[str, Any]
+    session: SessionBase

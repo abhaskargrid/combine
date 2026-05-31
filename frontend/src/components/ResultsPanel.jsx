@@ -2,9 +2,20 @@ import React from 'react';
 import { Download, ExternalLink, Activity, Zap, Clock, Box as BoxIcon, TrendingUp, TrendingDown, Sun, HelpCircle, BarChart2 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
-export default function ResultsPanel({ data }) {
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export default function ResultsPanel({ data, activeSession, messages = [] }) {
   // Use live data from the backend, or default to 0 if no simulation has run
   const stats = data || { throughput: 0, utilization: 0, cycleTime: 0, wip: 0, energy: 0 };
+  const hasExportData = Boolean(activeSession || data || messages.length);
 
   const kpis = [
     { label: 'Throughput', value: stats.throughput, unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
@@ -16,6 +27,43 @@ export default function ResultsPanel({ data }) {
 
   const mockLineData = [{ time: '00:00', v: 0 }, { time: '00:20', v: 500 }, { time: '00:40', v: 600 }, { time: '01:00', v: 800 }, { time: '02:00', v: 750 }];
   const mockPieData = [ { name: 'S1', value: 88, color: '#3b82f6' }, { name: 'S2', value: 92, color: '#10b981' }, { name: 'S3', value: 94, color: '#8b5cf6' } ];
+  const exportPayload = {
+    sessionId: activeSession,
+    exportedAt: new Date().toISOString(),
+    metrics: stats,
+    messages,
+  };
+
+  const handleDownloadJson = () => {
+    downloadFile(
+      `simulation-data-${activeSession || 'latest'}.json`,
+      `${JSON.stringify(exportPayload, null, 2)}\n`,
+      'application/json'
+    );
+  };
+
+  const handleExportReport = () => {
+    const report = [
+      'AI Harness Simulation Report',
+      `Session ID: ${activeSession || 'Not started'}`,
+      `Exported At: ${new Date().toLocaleString()}`,
+      '',
+      'KPIs',
+      `- Throughput: ${stats.throughput ?? 0} units/hr`,
+      `- Utilization: ${stats.utilization ?? 0}%`,
+      `- Avg. Cycle Time: ${stats.cycleTime ?? 0} sec`,
+      `- WIP: ${stats.wip ?? 0} units`,
+      `- Energy Usage: ${stats.energy ?? 0} kWh`,
+      '',
+      'Chat History',
+      ...(messages.length
+        ? messages.map((message, index) => `${index + 1}. ${message.sender?.toUpperCase() || 'UNKNOWN'}: ${message.text || ''}`)
+        : ['No chat history saved for this session.']),
+      '',
+    ].join('\n');
+
+    downloadFile(`simulation-report-${activeSession || 'latest'}.txt`, report, 'text/plain;charset=utf-8');
+  };
 
   return (
     <div className="p-6 h-full flex flex-col">
@@ -42,10 +90,18 @@ export default function ResultsPanel({ data }) {
           </div>
         </div>
         <div className="flex gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 bg-[#1a1d27] border border-[#1f2937] text-white rounded-lg text-sm">
+          <button
+            onClick={handleDownloadJson}
+            disabled={!hasExportData}
+            className="flex items-center gap-2 px-4 py-2 bg-[#1a1d27] border border-[#1f2937] text-white rounded-lg text-sm disabled:opacity-50"
+          >
             <Download size={14} /> Download
           </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-700">
+          <button
+            onClick={handleExportReport}
+            disabled={!hasExportData}
+            className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-700 disabled:opacity-50"
+          >
             <ExternalLink size={14} /> Export Report
           </button>
         </div>

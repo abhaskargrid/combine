@@ -8,7 +8,7 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
     // { icon: Box, label: 'Models' },
     // { icon: Activity, label: 'Simulations' },
     // { icon: BarChart2, label: 'Results' },
-    { icon: History, label: 'History' },
+    //{ icon: History, label: 'History' },
     // { icon: Settings, label: 'Settings' },
   ];
 

@@ -128,7 +128,11 @@ export default function Dashboard({ user }) {
       </div>
 
       <div className="flex-1 overflow-y-auto bg-[#0b0c10]">
-        <ResultsPanel data={simulationData} />
+        <ResultsPanel
+          data={simulationData}
+          activeSession={activeSession}
+          messages={messages}
+        />
       </div>
     </div>
   );

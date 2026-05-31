@@ -1,29 +1,32 @@
-from fastapi import APIRouter, HTTPException
-from schemas.models import SessionBase
-import uuid
-from datetime import datetime
+from fastapi import APIRouter, Query
 
-router = APIRouter()
+from db.supabase import (
+    create_session_for_user,
+    delete_session_and_messages,
+    get_session_or_404,
+    list_sessions_for_user,
+)
+from schemas.models import SessionBase, SessionCreateRequest
 
-# Mock Database for demonstration
-db_sessions = {}
+router = APIRouter(prefix="/sessions", tags=["sessions"])
 
-@router.post("/", response_model=SessionBase)
-async def create_session(user_id: str = "demo_user"):
-    session_id = str(uuid.uuid4())
-    new_session = SessionBase(id=session_id, user_id=user_id)
-    db_sessions[session_id] = new_session
-    return new_session
+
+@router.get("", response_model=list[SessionBase])
+def list_sessions(user_id: str = Query(...)) -> list[SessionBase]:
+    return list_sessions_for_user(user_id)
+
+
+@router.post("", response_model=SessionBase)
+def create_session(req: SessionCreateRequest) -> SessionBase:
+    return create_session_for_user(req.user_id)
+
 
 @router.get("/{session_id}", response_model=SessionBase)
-async def get_session(session_id: str):
-    if session_id not in db_sessions:
-        raise HTTPException(status_code=404, detail="Session not found")
-    return db_sessions[session_id]
+def get_session(session_id: str) -> SessionBase:
+    return get_session_or_404(session_id)
+
 
 @router.delete("/{session_id}")
-async def delete_session(session_id: str):
-    if session_id in db_sessions:
-        del db_sessions[session_id]
-        return {"status": "deleted"}
-    raise HTTPException(status_code=404, detail="Session not found")
+def delete_session(session_id: str) -> dict[str, str]:
+    delete_session_and_messages(session_id)
+    return {"status": "deleted"}

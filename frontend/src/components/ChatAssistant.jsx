@@ -1,141 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Send, Bot, User, RefreshCw, Maximize2 } from 'lucide-react';
-
-const COMMON_ACTION_SUGGESTIONS = [
-  'add',
-  'create',
-  'connect',
-  'configure',
-  'delete',
-  'edit',
-  'explain',
-  'export',
-  'generate',
-  'import',
-  'insert',
-  'inspect',
-  'link',
-  'monitor',
-  'optimize',
-  'pause',
-  'remove',
-  'reset',
-  'resume',
-  'run',
-  'show',
-  'start',
-  'stop',
-  'set',
-  'update',
-  'analyze',
-  'compare',
-  'describe',
-  'simulate',
-];
-
-const COMMON_CHAT_PHRASES = [
-  'Build a model',
-  'Create a new line',
-  'Connect Source to Buffer',
-  'Connect Conveyor to Station',
-  'Add a Worker',
-  'Add a Robot',
-  'Add a QueueFile',
-  'Set shift calendar',
-  'Assign a resource pool',
-  'Run the simulation',
-  'Explain the results',
-  'Show throughput chart',
-  'Find bottlenecks',
-  'Analyze utilization',
-  'Optimize cycle time',
-  'Inspect network objects',
-  'Compare scenarios',
-  'Export the report',
-  'Reset the model',
-];
-
-const PLANT_SIMULATION_TERMS = [
-  'Source',
-  'Drain',
-  'Buffer',
-  'SingleProc',
-  'ParallelProc',
-  'Assembly',
-  'Dismantle',
-  'Conveyor',
-  'Line',
-  'Station',
-  'Turntable',
-  'Transporter',
-  'Track',
-  'Worker',
-  'Robot',
-  'Shift Calendar',
-  'Method',
-  'Variable',
-  'DataTable',
-  'QueueFile',
-  'CardFile',
-  'EventController',
-  'Sensor',
-  'Frame',
-  'Class Library',
-  'MU (Moving Unit)',
-  'Broker',
-  'Interface',
-  'Chart',
-  'Sankey Diagram',
-  'Gantt Chart',
-  'Experiment Manager',
-  'Optimizer',
-  'Bottleneck Analyzer',
-  '3D Object',
-  'Resource Pool',
-  'Workplace',
-  'Exit Strategy',
-  'Entrance Control',
-  'Flow Control',
-  'Network Objects',
-];
-
-const AUTOSUGGESTIONS = [
-  ...COMMON_ACTION_SUGGESTIONS,
-  ...COMMON_CHAT_PHRASES,
-  ...PLANT_SIMULATION_TERMS,
-];
-
-function normalize(value) {
-  return value.trim().toLowerCase();
-}
-
-function getSuggestionMatches(input) {
-  const query = normalize(input);
-
-  if (!query) {
-    return COMMON_CHAT_PHRASES.slice(0, 8);
-  }
-
-  const lastToken = query.split(/\s+/).pop() || query;
-
-  return AUTOSUGGESTIONS.filter((suggestion) => {
-    const normalizedSuggestion = suggestion.toLowerCase();
-    const suggestionTokens = normalizedSuggestion.split(/\s+/);
-
-    return (
-      normalizedSuggestion.startsWith(query) ||
-      normalizedSuggestion.includes(query) ||
-      suggestionTokens.some((token) => token.startsWith(lastToken))
-    );
-  }).slice(0, 8);
-}
+import { getSuggestionTone } from '../constants/autosuggestions';
+import { useAutosuggestions } from '../hooks/useAutosuggestions';
 
 export default function ChatAssistant({ activeSession, messages, isTyping, onSendMessage, error }) {
   const [input, setInput] = useState('');
   const [isSuggestionOpen, setIsSuggestionOpen] = useState(false);
   const [highlightedSuggestionIndex, setHighlightedSuggestionIndex] = useState(0);
-  const suggestions = useMemo(() => getSuggestionMatches(input), [input]);
-  const hasSuggestions = suggestions.length > 0;
+  const { suggestions, hasSuggestions } = useAutosuggestions(input);
 
   useEffect(() => {
     setHighlightedSuggestionIndex(0);
@@ -279,33 +151,37 @@ export default function ChatAssistant({ activeSession, messages, isTyping, onSen
           {isSuggestionOpen && hasSuggestions && (
             <div className="absolute bottom-full left-0 right-0 z-20 mb-2 overflow-hidden rounded-2xl border border-[#2a3142] bg-[#0f1117] shadow-2xl shadow-black/40">
               <div className="max-h-72 overflow-y-auto py-2">
-                {suggestions.map((text, i) => (
-                  <button
-                    key={`${text}-${i}`}
-                    onMouseEnter={() => setHighlightedSuggestionIndex(i)}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      acceptSuggestion(text);
-                    }}
-                    disabled={!activeSession || isTyping}
-                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition ${
-                      highlightedSuggestionIndex === i
-                        ? 'bg-purple-500/15 text-white'
-                        : 'text-gray-300 hover:bg-white/5 hover:text-white'
-                    } disabled:opacity-50`}
-                  >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        PLANT_SIMULATION_TERMS.includes(text)
-                          ? 'bg-blue-400'
-                          : COMMON_ACTION_SUGGESTIONS.includes(text.toLowerCase())
-                            ? 'bg-emerald-400'
-                            : 'bg-purple-400'
-                      }`}
-                    />
-                    <span className="min-w-0 flex-1 truncate font-medium">{text}</span>
-                  </button>
-                ))}
+                {suggestions.map((text, i) => {
+                  const tone = getSuggestionTone(text);
+
+                  return (
+                    <button
+                      key={`${text}-${i}`}
+                      onMouseEnter={() => setHighlightedSuggestionIndex(i)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        acceptSuggestion(text);
+                      }}
+                      disabled={!activeSession || isTyping}
+                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition ${
+                        highlightedSuggestionIndex === i
+                          ? 'bg-purple-500/15 text-white'
+                          : 'text-gray-300 hover:bg-white/5 hover:text-white'
+                      } disabled:opacity-50`}
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          tone === 'domain'
+                            ? 'bg-blue-400'
+                            : tone === 'action'
+                              ? 'bg-emerald-400'
+                              : 'bg-purple-400'
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1 truncate font-medium">{text}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}

@@ -1,38 +1,8 @@
 from datetime import datetime
-from typing import Any
 
 from pydantic import BaseModel, Field
 
-
-class UserLogin(BaseModel):
-    email: str
-    password: str
-
-
-class AuthUser(BaseModel):
-    id: str
-    email: str | None = None
-    role: str | None = None
-
-
-class AuthSession(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    refresh_token: str | None = None
-
-
-class AuthResponse(BaseModel):
-    user: AuthUser
-    session: AuthSession | None = None
-
-
-class SessionCreateRequest(BaseModel):
-    user_id: str
-
-
-class MessageCreateRequest(BaseModel):
-    user_id: str
-    text: str
+from backend.schemas.simulation import SimulationData
 
 
 class ChatMessage(BaseModel):
@@ -41,6 +11,10 @@ class ChatMessage(BaseModel):
     text: str
     created_at: datetime | None = None
     code: str | None = None
+
+
+class SessionCreateRequest(BaseModel):
+    user_id: str
 
 
 class SessionBase(BaseModel):
@@ -56,5 +30,5 @@ class ChatResponse(BaseModel):
     reply: str
     code: str
     simtalk_code: str | None = None
-    simulation_data: dict[str, Any]
+    simulation_data: SimulationData
     session: SessionBase

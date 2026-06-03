@@ -1,12 +1,7 @@
 from fastapi import APIRouter, Query
 
-from db.supabase import (
-    create_session_for_user,
-    delete_session_and_messages,
-    get_session_or_404,
-    list_sessions_for_user,
-)
-from schemas.models import SessionBase, SessionCreateRequest
+from backend.db.sessions import create_session_for_user, delete_session_and_messages, get_session_or_404, list_sessions_for_user
+from backend.schemas.session import SessionBase, SessionCreateRequest
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 

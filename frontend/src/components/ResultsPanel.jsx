@@ -13,22 +13,35 @@ function downloadFile(filename, content, type) {
 }
 
 export default function ResultsPanel({ data, activeSession, messages = [], simtalkCode = '' }) {
-  // Use live data from the backend, or default to 0 if no simulation has run
-  const stats = data || { throughput: 0, utilization: 0, cycleTime: 0, wip: 0, energy: 0 };
+  const stats = data || {};
   const hasExportData = Boolean(activeSession || data || messages.length);
-  const placeholderSimtalk = 'SimTalk code will be displayed here when it is returned from SuperAgent.';
+  const placeholderSimtalk = 'No SimTalk code has been generated for this session yet.';
   const visibleSimtalk = simtalkCode.trim() || placeholderSimtalk;
+  const throughputTimeline = Array.isArray(stats.throughput_timeline) && stats.throughput_timeline.length > 0
+    ? stats.throughput_timeline
+    : [
+        { time: '00:00', value: 0 },
+        { time: '00:20', value: Number(stats.throughput || 0) * 0.6 },
+        { time: '00:40', value: Number(stats.throughput || 0) * 0.72 },
+        { time: '01:00', value: Number(stats.throughput || 0) * 0.94 },
+        { time: '02:00', value: Number(stats.throughput || 0) || 0 },
+      ];
+  const resourceUtilization = Array.isArray(stats.resource_utilization) && stats.resource_utilization.length > 0
+    ? stats.resource_utilization
+    : [
+        { name: 'S1', value: Math.max(0, Number(stats.utilization || 0) - 3), color: '#3b82f6' },
+        { name: 'S2', value: Number(stats.utilization || 0), color: '#10b981' },
+        { name: 'S3', value: Math.min(100, Number(stats.utilization || 0) + 2), color: '#8b5cf6' },
+      ];
 
   const kpis = [
-    { label: 'Throughput', value: stats.throughput, unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
-    { label: 'Utilization', value: `${stats.utilization}%`, unit: '', trend: '8.3%', up: true, icon: Activity, color: 'text-green-500' },
-    { label: 'Avg. Cycle Time', value: stats.cycleTime || 0, unit: 'sec', trend: '3.2%', up: false, icon: Clock, color: 'text-orange-500' },
-    { label: 'WIP', value: stats.wip || 0, unit: 'units', trend: '5.1%', up: true, icon: BoxIcon, color: 'text-purple-500' },
-    { label: 'Energy Usage', value: stats.energy || 0, unit: 'kWh', trend: '2.7%', up: true, icon: Zap, color: 'text-yellow-500' },
+    { label: 'Throughput', value: stats.throughput ?? 0, unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
+    { label: 'Utilization', value: `${stats.utilization ?? 0}%`, unit: '', trend: '8.3%', up: true, icon: Activity, color: 'text-green-500' },
+    { label: 'Avg. Cycle Time', value: stats.cycleTime ?? 0, unit: 'sec', trend: '3.2%', up: false, icon: Clock, color: 'text-orange-500' },
+    { label: 'WIP', value: stats.wip ?? 0, unit: 'units', trend: '5.1%', up: true, icon: BoxIcon, color: 'text-purple-500' },
+    { label: 'Energy Usage', value: stats.energy ?? 0, unit: 'kWh', trend: '2.7%', up: true, icon: Zap, color: 'text-yellow-500' },
   ];
 
-  const mockLineData = [{ time: '00:00', v: 0 }, { time: '00:20', v: 500 }, { time: '00:40', v: 600 }, { time: '01:00', v: 800 }, { time: '02:00', v: 750 }];
-  const mockPieData = [ { name: 'S1', value: 88, color: '#3b82f6' }, { name: 'S2', value: 92, color: '#10b981' }, { name: 'S3', value: 94, color: '#8b5cf6' } ];
   const exportPayload = {
     sessionId: activeSession,
     exportedAt: new Date().toISOString(),
@@ -120,7 +133,7 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
           <div className="flex items-center justify-between gap-4 mb-4">
             <div>
               <h3 className="text-white font-medium text-sm">SimTalk Code</h3>
-              <p className="text-xs text-gray-500 mt-1">Backend-generated SimTalk will appear here once SuperAgent returns it.</p>
+              <p className="text-xs text-gray-500 mt-1">Backend-generated SimTalk will appear here once it is available.</p>
             </div>
             <span className="rounded-full border border-[#2b3140] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-gray-400">
               Backend
@@ -158,11 +171,11 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
             <h3 className="text-white font-medium text-sm mb-4">Throughput Over Time</h3>
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={mockLineData}>
+                <LineChart data={throughputTimeline}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
                   <XAxis dataKey="time" stroke="#4b5563" fontSize={10} tickLine={false} axisLine={false} />
                   <YAxis stroke="#4b5563" fontSize={10} tickLine={false} axisLine={false} />
-                  <Line type="monotone" dataKey="v" stroke="#8b5cf6" strokeWidth={2} dot={false} />
+                  <Line type="monotone" dataKey="value" stroke="#8b5cf6" strokeWidth={2} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -173,13 +186,13 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
             <div className="h-48 flex items-center justify-center relative">
                <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={mockPieData} innerRadius={50} outerRadius={70} dataKey="value" stroke="none">
-                    {mockPieData.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
+                  <Pie data={resourceUtilization} innerRadius={50} outerRadius={70} dataKey="value" stroke="none">
+                    {resourceUtilization.map((entry, index) => <Cell key={`cell-${index}`} fill={entry.color} />)}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
               <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-                 <span className="text-xl font-bold text-white">{stats.utilization || 0}%</span>
+                 <span className="text-xl font-bold text-white">{stats.utilization ?? 0}%</span>
                  <span className="text-[10px] text-gray-500">Average</span>
               </div>
             </div>

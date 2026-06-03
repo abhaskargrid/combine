@@ -3,8 +3,8 @@ from typing import Any
 import requests
 from fastapi import APIRouter, HTTPException
 
-from core.config import SUPABASE_KEY, SUPABASE_URL
-from schemas.models import AuthResponse, UserLogin
+from backend.core.config import SUPABASE_KEY, SUPABASE_URL
+from backend.schemas.auth import AuthResponse, UserLogin
 
 router = APIRouter(tags=["auth"])
 

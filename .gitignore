@@ -11,6 +11,8 @@ lerna-debug.log*
 .env
 .env.*
 backend/.env
+frontend/.env
+frontend/.env.*
 *.local
 
 # Dependencies and build output

@@ -8,6 +8,7 @@ export default function Dashboard({ user }) {
   const [activeSession, setActiveSession] = useState(null);
   const [messages, setMessages] = useState([]);
   const [simulationData, setSimulationData] = useState(null);
+  const [simtalkCode, setSimtalkCode] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [error, setError] = useState('');
@@ -33,6 +34,7 @@ export default function Dashboard({ user }) {
   useEffect(() => {
     if (!activeSession) {
       setMessages([]);
+      setSimtalkCode('');
       return;
     }
 
@@ -40,9 +42,12 @@ export default function Dashboard({ user }) {
       try {
         const session = await sessionApi.getSession(activeSession);
         setMessages(session.messages || []);
+        const latestSimtalkCode = [...(session.messages || [])].reverse().find((message) => message.code)?.code || '';
+        setSimtalkCode(latestSimtalkCode);
         setError('');
       } catch (err) {
         setMessages([]);
+        setSimtalkCode('');
         setError(err.message);
       }
     };
@@ -56,6 +61,7 @@ export default function Dashboard({ user }) {
       setActiveSession(newSession.id);
       setMessages([]);
       setSimulationData(null);
+      setSimtalkCode('');
       setError('');
 
       const data = await sessionApi.getUserSessions(user.id);
@@ -73,6 +79,7 @@ export default function Dashboard({ user }) {
       await sessionApi.deleteSession(activeSession);
       setMessages([]);
       setSimulationData(null);
+      setSimtalkCode('');
       setError('');
 
       const data = await sessionApi.getUserSessions(user.id);
@@ -96,6 +103,7 @@ export default function Dashboard({ user }) {
       const response = await sessionApi.sendMessage(activeSession, user.id, text);
       setMessages(response.session?.messages || []);
       setSimulationData(response.simulation_data || null);
+      setSimtalkCode(response.simtalk_code || response.code || '');
     } catch (err) {
       console.error('Failed to send message', err);
       setMessages((prev) => prev.slice(0, -1));
@@ -132,6 +140,7 @@ export default function Dashboard({ user }) {
           data={simulationData}
           activeSession={activeSession}
           messages={messages}
+          simtalkCode={simtalkCode}
         />
       </div>
     </div>

@@ -38,5 +38,6 @@ class ChatResponse(BaseModel):
     reply_message: ChatMessage
     reply: str
     code: str
+    simtalk_code: str | None = None
     simulation_data: dict[str, Any]
     session: SessionBase

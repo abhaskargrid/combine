@@ -12,10 +12,12 @@ function downloadFile(filename, content, type) {
   URL.revokeObjectURL(url);
 }
 
-export default function ResultsPanel({ data, activeSession, messages = [] }) {
+export default function ResultsPanel({ data, activeSession, messages = [], simtalkCode = '' }) {
   // Use live data from the backend, or default to 0 if no simulation has run
   const stats = data || { throughput: 0, utilization: 0, cycleTime: 0, wip: 0, energy: 0 };
   const hasExportData = Boolean(activeSession || data || messages.length);
+  const placeholderSimtalk = 'SimTalk code will be displayed here when it is returned from SuperAgent.';
+  const visibleSimtalk = simtalkCode.trim() || placeholderSimtalk;
 
   const kpis = [
     { label: 'Throughput', value: stats.throughput, unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
@@ -114,6 +116,21 @@ export default function ResultsPanel({ data, activeSession, messages = [] }) {
       </div>
 
       <div className="flex-1 space-y-6">
+        <div className="bg-[#13151a] border border-[#1f2937] rounded-xl p-5">
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <div>
+              <h3 className="text-white font-medium text-sm">SimTalk Code</h3>
+              <p className="text-xs text-gray-500 mt-1">Backend-generated SimTalk will appear here once SuperAgent returns it.</p>
+            </div>
+            <span className="rounded-full border border-[#2b3140] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-gray-400">
+              Backend
+            </span>
+          </div>
+          <pre className="overflow-x-auto rounded-lg border border-[#1f2937] bg-[#0b0c10] p-4 text-xs leading-6 text-gray-300">
+            <code>{visibleSimtalk}</code>
+          </pre>
+        </div>
+
         <div>
           <h3 className="text-white font-medium text-sm mb-4">Key Performance Indicators (KPIs)</h3>
           <div className="grid grid-cols-5 gap-4">

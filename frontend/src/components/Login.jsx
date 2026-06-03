@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '../api/client';
+import { authApi } from '../api/authApi';
 
 export default function Login({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -9,17 +9,17 @@ export default function Login({ onLogin }) {
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
-    const { error, data } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      if (error.message.toLowerCase().includes('email not confirmed')) {
+    try {
+      const data = await authApi.login(email, password);
+      onLogin(data.user);
+    } catch (err) {
+      if (err.message.toLowerCase().includes('email not confirmed')) {
         setError(
           'This account exists but the email is not confirmed yet. Check your inbox, or disable Confirm email in Supabase during development.'
         );
       } else {
-        setError(error.message);
+        setError(err.message);
       }
-    } else {
-      onLogin(data.user);
     }
   };
 

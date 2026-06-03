@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { supabase } from '../api/client';
+import { authApi } from '../api/authApi';
 
 export default function Register({ onRegister }) {
   const [email, setEmail] = useState('');
@@ -12,26 +12,26 @@ export default function Register({ onRegister }) {
     setError('');
     setNotice('');
 
-    const { error, data } = await supabase.auth.signUp({ email, password });
-    if (error) {
-      if (error.message.toLowerCase().includes('rate limit')) {
+    try {
+      const data = await authApi.signup(email, password);
+
+      if (data.session) {
+        onRegister(data.user);
+        return;
+      }
+
+      setNotice(
+        'Account created, but email confirmation is required before login. Check your inbox, or disable Confirm email in Supabase while developing locally.'
+      );
+    } catch (err) {
+      if (err.message.toLowerCase().includes('rate limit')) {
         setError(
           'Supabase email rate limit exceeded. The built-in email sender only allows a very small number of emails. Wait and try again, or disable email confirmation in Supabase for local development.'
         );
       } else {
-        setError(error.message);
+        setError(err.message);
       }
-      return;
     }
-
-    if (data.session) {
-      onRegister(data.user);
-      return;
-    }
-
-    setNotice(
-      'Account created, but email confirmation is required before login. Check your inbox, or disable Confirm email in Supabase while developing locally.'
-    );
   };
 
   return (

@@ -9,6 +9,23 @@ class UserLogin(BaseModel):
     password: str
 
 
+class AuthUser(BaseModel):
+    id: str
+    email: str | None = None
+    role: str | None = None
+
+
+class AuthSession(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    refresh_token: str | None = None
+
+
+class AuthResponse(BaseModel):
+    user: AuthUser
+    session: AuthSession | None = None
+
+
 class SessionCreateRequest(BaseModel):
     user_id: str
 

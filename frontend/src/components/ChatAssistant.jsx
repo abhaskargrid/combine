@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Send, Bot, User, RefreshCw, Maximize2 } from 'lucide-react';
+import { Send, Bot, User, RefreshCw, Maximize2, Activity, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { getSuggestionTone } from '../constants/autosuggestions';
 import { useAutosuggestions } from '../hooks/useAutosuggestions';
 
-export default function ChatAssistant({ activeSession, messages, isTyping, onSendMessage, error }) {
+export default function ChatAssistant({ activeSession, messages, isTyping, onSendMessage, error, showResults, onToggleResults, showSidebar, onToggleSidebar }) {
   const [input, setInput] = useState('');
   const [isSuggestionOpen, setIsSuggestionOpen] = useState(false);
   const [highlightedSuggestionIndex, setHighlightedSuggestionIndex] = useState(0);
@@ -80,6 +80,13 @@ export default function ChatAssistant({ activeSession, messages, isTyping, onSen
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between p-5 border-b border-[#1f2937]">
         <div className="flex items-center gap-3">
+          <button
+            onClick={onToggleSidebar}
+            className="p-1.5 rounded-lg border border-[#1f2937] bg-[#1a1d27] text-gray-400 hover:text-white transition-colors duration-200"
+            title={showSidebar ? "Hide Sidebar" : "Show Sidebar"}
+          >
+            {showSidebar ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+          </button>
           <div className="bg-[#1a1d27] p-2 rounded-lg border border-[#1f2937]">
             <Bot size={20} className="text-purple-500"/>
           </div>
@@ -88,9 +95,30 @@ export default function ChatAssistant({ activeSession, messages, isTyping, onSen
             <p className="text-[11px] text-gray-500">Your AI copilot for industrial simulation</p>
           </div>
         </div>
-        <div className="flex gap-2 text-gray-400">
-          <button className="p-1.5 hover:text-white"><RefreshCw size={14} /></button>
-          <button className="p-1.5 hover:text-white"><Maximize2 size={14} /></button>
+        <div className="flex gap-3 items-center text-gray-400">
+          <button className="p-1.5 hover:text-white transition-colors" title="Refresh session">
+            <RefreshCw size={14} />
+          </button>
+          <button
+            onClick={onToggleResults}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all duration-200 ${
+              showResults
+                ? 'bg-purple-600/10 border-purple-500/30 text-purple-400 hover:bg-purple-600/20'
+                : 'bg-purple-600 border-purple-500 text-white shadow-lg shadow-purple-600/20 hover:bg-purple-700 hover:border-purple-600'
+            }`}
+            title={showResults ? "Hide Results Panel" : "Show Results Panel"}
+          >
+            {showResults ? (
+              <>
+                <span>Hide Results</span>
+              </>
+            ) : (
+              <>
+                <Activity size={12} className="animate-pulse" />
+                <span>Show Results</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 

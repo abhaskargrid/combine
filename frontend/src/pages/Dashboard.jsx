@@ -12,6 +12,56 @@ export default function Dashboard({ user }) {
   const [isTyping, setIsTyping] = useState(false);
   const [sessions, setSessions] = useState([]);
   const [error, setError] = useState('');
+  const [showResults, setShowResults] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(256);
+  const [chatWidth, setChatWidth] = useState(420);
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+  const [isResizingChat, setIsResizingChat] = useState(false);
+  const [showSidebar, setShowSidebar] = useState(true);
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (isResizingSidebar) {
+        const newWidth = e.clientX;
+        const clampedWidth = Math.max(180, Math.min(450, newWidth));
+        setSidebarWidth(clampedWidth);
+      } else if (isResizingChat) {
+        const newChatWidth = e.clientX - (showSidebar ? sidebarWidth : 0);
+        const maxChatWidth = Math.max(300, window.innerWidth - (showSidebar ? sidebarWidth : 0) - 350);
+        const clampedChatWidth = Math.max(300, Math.min(maxChatWidth, Math.min(800, newChatWidth)));
+        setChatWidth(clampedChatWidth);
+      }
+    };
+
+    const handleMouseUp = () => {
+      setIsResizingSidebar(false);
+      setIsResizingChat(false);
+    };
+
+    if (isResizingSidebar || isResizingChat) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizingSidebar, isResizingChat, sidebarWidth, showSidebar]);
+
+  useEffect(() => {
+    if (isResizingSidebar || isResizingChat) {
+      document.body.style.userSelect = 'none';
+      document.body.style.cursor = 'col-resize';
+    } else {
+      document.body.style.userSelect = 'auto';
+      document.body.style.cursor = 'auto';
+    }
+    return () => {
+      document.body.style.userSelect = 'auto';
+      document.body.style.cursor = 'auto';
+    };
+  }, [isResizingSidebar, isResizingChat]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -113,9 +163,14 @@ export default function Dashboard({ user }) {
     }
   };
 
+  const transitionClass = (isResizingSidebar || isResizingChat) ? '' : 'transition-all duration-500 ease-in-out';
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#0b0c10] font-sans text-gray-200">
-      <div className="z-10 w-64 flex-shrink-0 border-r border-[#1f2937]">
+      <div
+        className={`z-10 flex-shrink-0 overflow-hidden bg-[#0b0c10] ${transitionClass}`}
+        style={{ width: showSidebar ? sidebarWidth : 0 }}
+      >
         <Sidebar
           activeSession={activeSession}
           onNewSession={handleNewSession}
@@ -125,23 +180,75 @@ export default function Dashboard({ user }) {
         />
       </div>
 
-      <div className="z-10 w-[420px] flex-shrink-0 border-r border-[#1f2937] bg-[#13151a]">
+      {/* Sidebar Resizer Divider */}
+      {showSidebar && (
+        <div
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setIsResizingSidebar(true);
+          }}
+          onDoubleClick={() => setSidebarWidth(256)}
+          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${
+            isResizingSidebar ? 'bg-purple-500' : 'bg-[#1f2937] hover:bg-purple-500'
+          }`}
+          title="Drag to resize, double-click to reset"
+        >
+          <div className="absolute inset-y-0 -left-2 -right-2 cursor-col-resize" />
+        </div>
+      )}
+
+      <div
+        className={`z-10 flex-shrink-0 bg-[#13151a] overflow-hidden ${transitionClass}`}
+        style={{
+          width: showResults ? `${chatWidth}px` : (showSidebar ? `calc(100% - ${sidebarWidth}px)` : '100%'),
+        }}
+      >
         <ChatAssistant
           activeSession={activeSession}
           messages={messages}
           isTyping={isTyping}
           onSendMessage={handleSendMessage}
           error={error}
+          showResults={showResults}
+          onToggleResults={() => setShowResults(!showResults)}
+          showSidebar={showSidebar}
+          onToggleSidebar={() => setShowSidebar(!showSidebar)}
         />
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-[#0b0c10]">
-        <ResultsPanel
-          data={simulationData}
-          activeSession={activeSession}
-          messages={messages}
-          simtalkCode={simtalkCode}
-        />
+      {/* Chat / Results Divider */}
+      {showResults && (
+        <div
+          onMouseDown={(e) => {
+            e.preventDefault();
+            setIsResizingChat(true);
+          }}
+          onDoubleClick={() => setChatWidth(420)}
+          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${
+            isResizingChat ? 'bg-purple-500' : 'bg-[#1f2937] hover:bg-purple-500'
+          }`}
+          title="Drag to resize, double-click to reset"
+        >
+          <div className="absolute inset-y-0 -left-2 -right-2 cursor-col-resize" />
+        </div>
+      )}
+
+      <div
+        className={`overflow-hidden bg-[#0b0c10] ${transitionClass}`}
+        style={{
+          width: showResults ? (showSidebar ? `calc(100% - ${sidebarWidth}px - ${chatWidth}px)` : `calc(100% - ${chatWidth}px)`) : '0px',
+          opacity: showResults ? 1 : 0,
+          pointerEvents: showResults ? 'auto' : 'none',
+        }}
+      >
+        <div className="h-full min-w-[750px] overflow-y-auto">
+          <ResultsPanel
+            data={simulationData}
+            activeSession={activeSession}
+            messages={messages}
+            simtalkCode={simtalkCode}
+          />
+        </div>
       </div>
     </div>
   );

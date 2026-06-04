@@ -6,7 +6,7 @@
  * No external graph library required.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback, useRef } from 'react';
 
 // ─── Visual constants ─────────────────────────────────────────────────────────
 
@@ -320,8 +320,54 @@ function Legend() {
  * PlantFlowchart
  * @param {{ plantModel: { nodes: Array, relationships: Array } }} props
  */
+const ZOOM_STEP = 0.15;
+const ZOOM_MIN = 0.3;
+const ZOOM_MAX = 3.0;
+
 export default function PlantFlowchart({ plantModel }) {
   const [hoveredNode, setHoveredNode] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [zoomInput, setZoomInput] = useState('100');
+
+  const scrollRef  = useRef(null);   // ref to the scroll container
+  const svgDimsRef = useRef({ w: 0, h: 0 });  // always-fresh SVG dimensions
+
+  // Keep input in sync whenever zoom changes via buttons.
+  // Also scrolls the container so the model's true center stays centered.
+  const applyZoom = useCallback((val) => {
+    const clamped = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, val));
+    const rounded = Math.round(clamped * 100) / 100;
+    setZoom(rounded);
+    setZoomInput(String(Math.round(rounded * 100)));
+
+    // After React re-renders and the browser paints, re-center the scroll
+    // so the geometric center of the SVG model stays at the viewport center.
+    requestAnimationFrame(() => {
+      const el = scrollRef.current;
+      if (!el) return;
+      const { w: sw, h: sh } = svgDimsRef.current;
+      // The sizer div is Math.max(sw, sw*rounded) wide (flex-centered).
+      // The model center sits exactly at sizer_width / 2 in scroll space.
+      const sizerW = Math.max(sw, sw * rounded);
+      const sizerH = Math.max(sh, sh * rounded);
+      el.scrollLeft = Math.max(0, sizerW / 2 - el.clientWidth  / 2);
+      el.scrollTop  = Math.max(0, sizerH / 2 - el.clientHeight / 2);
+    });
+  }, []);
+
+  const zoomIn    = useCallback(() => applyZoom(zoom + ZOOM_STEP), [zoom, applyZoom]);
+  const zoomOut   = useCallback(() => applyZoom(zoom - ZOOM_STEP), [zoom, applyZoom]);
+  const zoomReset = useCallback(() => applyZoom(1), [applyZoom]);
+
+  const commitInput = useCallback(() => {
+    const parsed = parseFloat(zoomInput);
+    if (!isNaN(parsed) && parsed > 0) {
+      applyZoom(parsed / 100);
+    } else {
+      // revert to current zoom
+      setZoomInput(String(Math.round(zoom * 100)));
+    }
+  }, [zoomInput, zoom, applyZoom]);
 
   const { positions, layerMap, svgWidth, svgHeight } = useMemo(() => {
     const { nodes, relationships } = plantModel;
@@ -333,6 +379,9 @@ export default function PlantFlowchart({ plantModel }) {
 
     return { positions: pos, layerMap: lm, svgWidth: maxX, svgHeight: maxY };
   }, [plantModel]);
+
+  // Keep dims ref fresh every render (no stale closure inside applyZoom)
+  svgDimsRef.current = { w: svgWidth, h: svgHeight };
 
   const { nodes, relationships } = plantModel;
 
@@ -363,6 +412,7 @@ export default function PlantFlowchart({ plantModel }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        gap: 12,
       }}>
         <div>
           <span style={{ fontSize: 13, fontWeight: 700, color: '#f9fafb' }}>Plant Model Graph</span>
@@ -370,6 +420,91 @@ export default function PlantFlowchart({ plantModel }) {
             {nodes.length} nodes · {relationships.length} connections
           </span>
         </div>
+
+        {/* Zoom controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          {/* Zoom Out button */}
+          <button
+            onClick={zoomOut}
+            disabled={zoom <= ZOOM_MIN}
+            title="Zoom out (−15%)"
+            style={{
+              width: 26, height: 26, borderRadius: 6,
+              background: '#1f2937', border: '1px solid #374151',
+              color: zoom <= ZOOM_MIN ? '#4b5563' : '#d1d5db',
+              fontSize: 15, lineHeight: 1,
+              cursor: zoom <= ZOOM_MIN ? 'not-allowed' : 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >−</button>
+
+          {/* Editable percentage input */}
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <input
+              type="text"
+              value={zoomInput}
+              onChange={(e) => setZoomInput(e.target.value.replace(/[^0-9]/g, ''))}
+              onBlur={commitInput}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.target.blur(); }
+                if (e.key === 'Escape') {
+                  setZoomInput(String(Math.round(zoom * 100)));
+                  e.target.blur();
+                }
+              }}
+              title="Type a zoom % and press Enter"
+              style={{
+                width: 52, height: 26, borderRadius: 6,
+                background: '#0b0c10', border: '1px solid #374151',
+                color: '#e5e7eb', fontSize: 11, fontWeight: 600,
+                textAlign: 'right', paddingRight: 18, paddingLeft: 4,
+                outline: 'none', cursor: 'text',
+                letterSpacing: '0.02em',
+                transition: 'border-color 0.15s',
+              }}
+              onFocus={(e) => { e.target.style.borderColor = '#8b5cf6'; e.target.select(); }}
+            />
+            <span style={{
+              position: 'absolute', right: 6,
+              fontSize: 10, color: '#6b7280',
+              pointerEvents: 'none', userSelect: 'none',
+            }}>%</span>
+          </div>
+
+          {/* Reset to 100% */}
+          <button
+            onClick={zoomReset}
+            title="Reset to 100%"
+            style={{
+              width: 26, height: 26, borderRadius: 6,
+              background: zoom === 1 ? '#1a1033' : '#1f2937',
+              border: `1px solid ${zoom === 1 ? '#4c1d95' : '#374151'}`,
+              color: zoom === 1 ? '#8b5cf6' : '#6b7280',
+              fontSize: 10, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0, letterSpacing: '-0.05em',
+              transition: 'background 0.15s, border-color 0.15s',
+            }}
+          >1:1</button>
+
+          {/* Zoom In button */}
+          <button
+            onClick={zoomIn}
+            disabled={zoom >= ZOOM_MAX}
+            title="Zoom in (+15%)"
+            style={{
+              width: 26, height: 26, borderRadius: 6,
+              background: '#1f2937', border: '1px solid #374151',
+              color: zoom >= ZOOM_MAX ? '#4b5563' : '#d1d5db',
+              fontSize: 15, lineHeight: 1,
+              cursor: zoom >= ZOOM_MAX ? 'not-allowed' : 'pointer',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >+</button>
+        </div>
+
         <span style={{
           fontSize: 10, color: '#8b5cf6', background: '#1e1233',
           border: '1px solid #4c1d95', borderRadius: 6, padding: '2px 8px',
@@ -379,94 +514,120 @@ export default function PlantFlowchart({ plantModel }) {
         </span>
       </div>
 
-      {/* SVG Canvas */}
-      <div style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 420 }}>
-        <svg
-          width={svgWidth}
-          height={svgHeight}
-          style={{ display: 'block', background: '#0b0c10' }}
-        >
-          {/* Defs: reusable arrow markers */}
-          <defs>
-            <marker id="arrow-def" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L8,3 z" fill="#4b5563" />
-            </marker>
-            <marker id="arrow-hl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L8,3 z" fill="#a78bfa" />
-            </marker>
-          </defs>
+      {/* SVG Canvas
+           Strategy: keep the outer container always at a fixed scroll area
+           (max of natural size and scaled size) so layout never reflows.
+           Only the CSS transform animates → perfectly smooth, no pop.
+           transform-origin: center center keeps the graph centered at all zoom levels. */}
+      <div ref={scrollRef} style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: 420 }}>
+        {/* Scroll-area sizer: grows when zoomed in so scrollbars appear correctly;
+            never shrinks below natural size so centering stays correct when zoomed out. */}
+        <div style={{
+          width:  Math.max(svgWidth,  svgWidth  * zoom),
+          height: Math.max(svgHeight, svgHeight * zoom),
+          minWidth:  '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+          {/* Scale wrapper — only the transform changes, layout is stable */}
+          <div style={{
+            transform: `scale(${zoom})`,
+            transformOrigin: 'center center',
+            transition: 'transform 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            width: svgWidth,
+            height: svgHeight,
+            flexShrink: 0,
+          }}>
+            <svg
+              width={svgWidth}
+              height={svgHeight}
+              style={{ display: 'block', background: '#0b0c10' }}
+            >
+              {/* Defs: reusable arrow markers */}
+              <defs>
+                <marker id="arrow-def" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L0,6 L8,3 z" fill="#4b5563" />
+                </marker>
+                <marker id="arrow-hl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L0,6 L8,3 z" fill="#a78bfa" />
+                </marker>
+              </defs>
 
-          {/* Grid dots */}
-          {Array.from({ length: Math.ceil(svgHeight / 24) }, (_, row) =>
-            Array.from({ length: Math.ceil(svgWidth / 24) }, (_, col) => (
-              <circle
-                key={`${row}-${col}`}
-                cx={col * 24 + 12}
-                cy={row * 24 + 12}
-                r={0.8}
-                fill="#1f2937"
-              />
-            ))
-          )}
+              {/* Grid dots */}
+              {Array.from({ length: Math.ceil(svgHeight / 24) }, (_, row) =>
+                Array.from({ length: Math.ceil(svgWidth / 24) }, (_, col) => (
+                  <circle
+                    key={`${row}-${col}`}
+                    cx={col * 24 + 12}
+                    cy={row * 24 + 12}
+                    r={0.8}
+                    fill="#1f2937"
+                  />
+                ))
+              )}
 
-          {/* Edges */}
-          {relationships.map((rel, i) => {
-            const fromPos = positions.get(rel.from);
-            const toPos = positions.get(rel.to);
-            if (!fromPos || !toPos) return null;
+              {/* Edges */}
+              {relationships.map((rel, i) => {
+                const fromPos = positions.get(rel.from);
+                const toPos = positions.get(rel.to);
+                if (!fromPos || !toPos) return null;
 
-            const isHighlighted =
-              hoveredNode === rel.from ||
-              hoveredNode === rel.to;
+                const isHighlighted =
+                  hoveredNode === rel.from ||
+                  hoveredNode === rel.to;
 
-            // Connect: right-center of source → left-center of target
-            const x1 = fromPos.x + NODE_W;
-            const y1 = fromPos.y + NODE_H / 2;
-            const x2 = toPos.x;
-            const y2 = toPos.y + NODE_H / 2;
+                // Connect: right-center of source → left-center of target
+                const x1 = fromPos.x + NODE_W;
+                const y1 = fromPos.y + NODE_H / 2;
+                const x2 = toPos.x;
+                const y2 = toPos.y + NODE_H / 2;
 
-            const mx = (x1 + x2) / 2;
-            const d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+                const mx = (x1 + x2) / 2;
+                const d = `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
 
-            return (
-              <path
-                key={i}
-                d={d}
-                fill="none"
-                stroke={isHighlighted ? '#8b5cf6' : '#2d3748'}
-                strokeWidth={isHighlighted ? 2 : 1.5}
-                markerEnd={`url(#arrow-${isHighlighted ? 'hl' : 'def'})`}
-                style={{ transition: 'stroke 0.2s, stroke-width 0.2s' }}
-              />
-            );
-          })}
+                return (
+                  <path
+                    key={i}
+                    d={d}
+                    fill="none"
+                    stroke={isHighlighted ? '#8b5cf6' : '#2d3748'}
+                    strokeWidth={isHighlighted ? 2 : 1.5}
+                    markerEnd={`url(#arrow-${isHighlighted ? 'hl' : 'def'})`}
+                    style={{ transition: 'stroke 0.2s, stroke-width 0.2s' }}
+                  />
+                );
+              })}
 
-          {/* Nodes */}
-          {nodes.map((node) => {
-            const pos = positions.get(node.name);
-            if (!pos) return null;
-            const style = getStyle(node.label);
-            const isHovered = hoveredNode === node.name;
+              {/* Nodes */}
+              {nodes.map((node) => {
+                const pos = positions.get(node.name);
+                if (!pos) return null;
+                const style = getStyle(node.label);
+                const isHovered = hoveredNode === node.name;
 
-            return (
-              <g
-                key={node.name}
-                onMouseEnter={() => setHoveredNode(node.name)}
-                onMouseLeave={() => setHoveredNode(null)}
-              >
-                <NodeShape
-                  x={pos.x}
-                  y={pos.y}
-                  style={style}
-                  name={node.name}
-                  label={node.label}
-                  isHovered={isHovered}
-                />
-              </g>
-            );
-          })}
-        </svg>
-      </div>
+                return (
+                  <g
+                    key={node.name}
+                    onMouseEnter={() => setHoveredNode(node.name)}
+                    onMouseLeave={() => setHoveredNode(null)}
+                  >
+                    <NodeShape
+                      x={pos.x}
+                      y={pos.y}
+                      style={style}
+                      name={node.name}
+                      label={node.label}
+                      isHovered={isHovered}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+          </div>   {/* end: scale wrapper */}
+        </div>   {/* end: space-reserving flex */}
+      </div>   {/* end: scroll container */}
+
 
       {/* Tooltip panel for hovered node metadata */}
       {hoveredNode && (() => {

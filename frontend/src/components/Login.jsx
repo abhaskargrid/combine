@@ -24,14 +24,14 @@ export default function Login({ onLogin }) {
   };
 
   return (
-    <div className="w-full rounded-3xl border border-[#1f2937] bg-[#13151a] p-8 shadow-[0_20px_80px_rgba(0,0,0,0.35)]">
+    <div className="w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-lg dark:border-[#1f2937] dark:bg-[#13151a] dark:shadow-[0_20px_80px_rgba(0,0,0,0.35)]">
       <div className="mb-6">
-        <h2 className="text-2xl font-semibold tracking-tight text-white">Login</h2>
+        <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Login</h2>
       </div>
 
       <form onSubmit={handleLogin} className="space-y-4">
         <label className="block">
-          <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">
+          <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
             Email
           </span>
           <input
@@ -40,12 +40,12 @@ export default function Login({ onLogin }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full rounded-xl border border-[#1f2937] bg-[#0b0c10] px-4 py-3 text-sm text-white outline-none transition focus:border-purple-500"
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-purple-500 focus:bg-white dark:border-[#1f2937] dark:bg-[#0b0c10] dark:text-white dark:focus:bg-transparent"
           />
         </label>
 
         <label className="block">
-          <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">
+          <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
             Password
           </span>
           <input
@@ -54,7 +54,7 @@ export default function Login({ onLogin }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="w-full rounded-xl border border-[#1f2937] bg-[#0b0c10] px-4 py-3 text-sm text-white outline-none transition focus:border-purple-500"
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-purple-500 focus:bg-white dark:border-[#1f2937] dark:bg-[#0b0c10] dark:text-white dark:focus:bg-transparent"
           />
         </label>
 

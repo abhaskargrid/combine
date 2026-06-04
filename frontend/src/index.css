@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --scrollbar-thumb: #374151;
   --scrollbar-track: transparent;

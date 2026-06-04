@@ -7,6 +7,7 @@
  */
 
 import React, { useMemo, useState, useCallback, useRef } from 'react';
+import { useTheme } from '../context/ThemeContext';
 
 // ─── Visual constants ─────────────────────────────────────────────────────────
 
@@ -19,50 +20,95 @@ const PAD_Y = 40;
 
 // Node type → visual style mapping (Single Responsibility)
 const NODE_STYLES = {
-  Source: {
-    fill: '#1e3a5f',
-    stroke: '#3b82f6',
-    textColor: '#93c5fd',
-    badge: 'SRC',
-    badgeColor: '#3b82f6',
-    shape: 'rounded',
+  dark: {
+    Source: {
+      fill: '#1e3a5f',
+      stroke: '#3b82f6',
+      textColor: '#93c5fd',
+      badge: 'SRC',
+      badgeColor: '#3b82f6',
+      shape: 'rounded',
+    },
+    Sink: {
+      fill: '#1f2d1f',
+      stroke: '#22c55e',
+      textColor: '#86efac',
+      badge: 'SNK',
+      badgeColor: '#22c55e',
+      shape: 'rounded',
+    },
+    Buffer: {
+      fill: '#2d1f3d',
+      stroke: '#8b5cf6',
+      textColor: '#c4b5fd',
+      badge: 'BUF',
+      badgeColor: '#8b5cf6',
+      shape: 'diamond',
+    },
+    Station: {
+      fill: '#1f2937',
+      stroke: '#f59e0b',
+      textColor: '#fcd34d',
+      badge: 'STN',
+      badgeColor: '#f59e0b',
+      shape: 'rounded',
+    },
+    default: {
+      fill: '#1f2937',
+      stroke: '#6b7280',
+      textColor: '#d1d5db',
+      badge: '?',
+      badgeColor: '#6b7280',
+      shape: 'rounded',
+    },
   },
-  Sink: {
-    fill: '#1f2d1f',
-    stroke: '#22c55e',
-    textColor: '#86efac',
-    badge: 'SNK',
-    badgeColor: '#22c55e',
-    shape: 'rounded',
-  },
-  Buffer: {
-    fill: '#2d1f3d',
-    stroke: '#8b5cf6',
-    textColor: '#c4b5fd',
-    badge: 'BUF',
-    badgeColor: '#8b5cf6',
-    shape: 'diamond',
-  },
-  Station: {
-    fill: '#1f2937',
-    stroke: '#f59e0b',
-    textColor: '#fcd34d',
-    badge: 'STN',
-    badgeColor: '#f59e0b',
-    shape: 'rounded',
-  },
-  default: {
-    fill: '#1f2937',
-    stroke: '#6b7280',
-    textColor: '#d1d5db',
-    badge: '?',
-    badgeColor: '#6b7280',
-    shape: 'rounded',
-  },
+  light: {
+    Source: {
+      fill: '#eff6ff',
+      stroke: '#3b82f6',
+      textColor: '#1e3a8a',
+      badge: 'SRC',
+      badgeColor: '#3b82f6',
+      shape: 'rounded',
+    },
+    Sink: {
+      fill: '#f0fdf4',
+      stroke: '#22c55e',
+      textColor: '#14532d',
+      badge: 'SNK',
+      badgeColor: '#22c55e',
+      shape: 'rounded',
+    },
+    Buffer: {
+      fill: '#f5f3ff',
+      stroke: '#8b5cf6',
+      textColor: '#581c87',
+      badge: 'BUF',
+      badgeColor: '#8b5cf6',
+      shape: 'diamond',
+    },
+    Station: {
+      fill: '#fffbeb',
+      stroke: '#f59e0b',
+      textColor: '#78350f',
+      badge: 'STN',
+      badgeColor: '#f59e0b',
+      shape: 'rounded',
+    },
+    default: {
+      fill: '#f9fafb',
+      stroke: '#9ca3af',
+      textColor: '#374151',
+      badge: '?',
+      badgeColor: '#9ca3af',
+      shape: 'rounded',
+    },
+  }
 };
 
-function getStyle(label) {
-  return NODE_STYLES[label] || NODE_STYLES.default;
+function getStyle(label, theme = 'dark') {
+  const styles = NODE_STYLES[theme] || NODE_STYLES.dark;
+  return styles[label] || styles.default;
 }
 
 // ─── Layout engine ────────────────────────────────────────────────────────────
@@ -281,34 +327,38 @@ function EdgeArrow({ x1, y1, x2, y2, isHighlighted }) {
 
 // ─── Legend ───────────────────────────────────────────────────────────────────
 
-function Legend() {
+function Legend({ theme = 'dark' }) {
+  const styles = NODE_STYLES[theme] || NODE_STYLES.dark;
   const items = [
-    { label: 'Source', style: NODE_STYLES.Source },
-    { label: 'Station', style: NODE_STYLES.Station },
-    { label: 'Buffer', style: NODE_STYLES.Buffer },
-    { label: 'Sink', style: NODE_STYLES.Sink },
+    { label: 'Source', style: styles.Source },
+    { label: 'Station', style: styles.Station },
+    { label: 'Buffer', style: styles.Buffer },
+    { label: 'Sink', style: styles.Sink },
   ];
   return (
     <div style={{
       display: 'flex', gap: '16px', padding: '10px 16px',
-      background: '#0d0f14', borderTop: '1px solid #1f2937',
+      background: theme === 'dark' ? '#0d0f14' : '#f9fafb',
+      borderTop: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
       borderBottomLeftRadius: '12px', borderBottomRightRadius: '12px',
+      transition: 'background-color 0.3s, border-color 0.3s',
     }}>
       {items.map(({ label, style }) => (
         <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <div style={{
             width: 12, height: 12, borderRadius: 3,
             background: style.fill, border: `1.5px solid ${style.stroke}`,
+            transition: 'background-color 0.3s, border-color 0.3s',
           }} />
-          <span style={{ fontSize: 11, color: '#9ca3af' }}>{label}</span>
+          <span style={{ fontSize: 11, color: theme === 'dark' ? '#9ca3af' : '#4b5563' }}>{label}</span>
         </div>
       ))}
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px' }}>
         <svg width="24" height="10">
-          <line x1="0" y1="5" x2="18" y2="5" stroke="#4b5563" strokeWidth="1.5" />
-          <polygon points="16,2 24,5 16,8" fill="#4b5563" />
+          <line x1="0" y1="5" x2="18" y2="5" stroke={theme === 'dark' ? '#4b5563' : '#9ca3af'} strokeWidth="1.5" />
+          <polygon points="16,2 24,5 16,8" fill={theme === 'dark' ? '#4b5563' : '#9ca3af'} />
         </svg>
-        <span style={{ fontSize: 11, color: '#9ca3af' }}>CONNECTED_TO</span>
+        <span style={{ fontSize: 11, color: theme === 'dark' ? '#9ca3af' : '#4b5563' }}>CONNECTED_TO</span>
       </div>
     </div>
   );
@@ -328,6 +378,7 @@ export default function PlantFlowchart({ plantModel }) {
   const [hoveredNode, setHoveredNode] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [zoomInput, setZoomInput] = useState('100');
+  const { theme } = useTheme();
 
   const scrollRef  = useRef(null);   // ref to the scroll container
   const svgDimsRef = useRef({ w: 0, h: 0 });  // always-fresh SVG dimensions
@@ -398,24 +449,27 @@ export default function PlantFlowchart({ plantModel }) {
 
   return (
     <div style={{
-      background: '#0d0f14',
+      background: theme === 'dark' ? '#0d0f14' : '#ffffff',
       borderRadius: '12px',
-      border: '1px solid #1f2937',
+      border: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
       overflow: 'hidden',
       display: 'flex',
       flexDirection: 'column',
+      transition: 'background-color 0.3s, border-color 0.3s',
     }}>
       {/* Header */}
       <div style={{
         padding: '12px 16px',
-        borderBottom: '1px solid #1f2937',
+        borderBottom: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
+        background: theme === 'dark' ? '#0d0f14' : '#f9fafb',
+        transition: 'background-color 0.3s, border-color 0.3s',
       }}>
         <div>
-          <span style={{ fontSize: 13, fontWeight: 700, color: '#f9fafb' }}>Plant Model Graph</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: theme === 'dark' ? '#f9fafb' : '#111827' }}>Plant Model Graph</span>
           <span style={{ fontSize: 11, color: '#6b7280', marginLeft: 10 }}>
             {nodes.length} nodes · {relationships.length} connections
           </span>
@@ -430,8 +484,9 @@ export default function PlantFlowchart({ plantModel }) {
             title="Zoom out (−15%)"
             style={{
               width: 26, height: 26, borderRadius: 6,
-              background: '#1f2937', border: '1px solid #374151',
-              color: zoom <= ZOOM_MIN ? '#4b5563' : '#d1d5db',
+              background: theme === 'dark' ? '#1f2937' : '#f3f4f6',
+              border: theme === 'dark' ? '1px solid #374151' : '1px solid #d1d5db',
+              color: zoom <= ZOOM_MIN ? (theme === 'dark' ? '#4b5563' : '#9ca3af') : (theme === 'dark' ? '#d1d5db' : '#374151'),
               fontSize: 15, lineHeight: 1,
               cursor: zoom <= ZOOM_MIN ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -456,8 +511,10 @@ export default function PlantFlowchart({ plantModel }) {
               title="Type a zoom % and press Enter"
               style={{
                 width: 52, height: 26, borderRadius: 6,
-                background: '#0b0c10', border: '1px solid #374151',
-                color: '#e5e7eb', fontSize: 11, fontWeight: 600,
+                background: theme === 'dark' ? '#0b0c10' : '#ffffff',
+                border: theme === 'dark' ? '1px solid #374151' : '1px solid #d1d5db',
+                color: theme === 'dark' ? '#e5e7eb' : '#111827',
+                fontSize: 11, fontWeight: 600,
                 textAlign: 'right', paddingRight: 18, paddingLeft: 4,
                 outline: 'none', cursor: 'text',
                 letterSpacing: '0.02em',
@@ -478,9 +535,9 @@ export default function PlantFlowchart({ plantModel }) {
             title="Reset to 100%"
             style={{
               width: 26, height: 26, borderRadius: 6,
-              background: zoom === 1 ? '#1a1033' : '#1f2937',
-              border: `1px solid ${zoom === 1 ? '#4c1d95' : '#374151'}`,
-              color: zoom === 1 ? '#8b5cf6' : '#6b7280',
+              background: zoom === 1 ? (theme === 'dark' ? '#1a1033' : '#f3e8ff') : (theme === 'dark' ? '#1f2937' : '#f3f4f6'),
+              border: `1px solid ${zoom === 1 ? '#8b5cf6' : (theme === 'dark' ? '#374151' : '#d1d5db')}`,
+              color: '#8b5cf6',
               fontSize: 10, cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0, letterSpacing: '-0.05em',
@@ -495,8 +552,9 @@ export default function PlantFlowchart({ plantModel }) {
             title="Zoom in (+15%)"
             style={{
               width: 26, height: 26, borderRadius: 6,
-              background: '#1f2937', border: '1px solid #374151',
-              color: zoom >= ZOOM_MAX ? '#4b5563' : '#d1d5db',
+              background: theme === 'dark' ? '#1f2937' : '#f3f4f6',
+              border: theme === 'dark' ? '1px solid #374151' : '1px solid #d1d5db',
+              color: zoom >= ZOOM_MAX ? (theme === 'dark' ? '#4b5563' : '#9ca3af') : (theme === 'dark' ? '#d1d5db' : '#374151'),
               fontSize: 15, lineHeight: 1,
               cursor: zoom >= ZOOM_MAX ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -506,8 +564,8 @@ export default function PlantFlowchart({ plantModel }) {
         </div>
 
         <span style={{
-          fontSize: 10, color: '#8b5cf6', background: '#1e1233',
-          border: '1px solid #4c1d95', borderRadius: 6, padding: '2px 8px',
+          fontSize: 10, color: '#8b5cf6', background: theme === 'dark' ? '#1e1233' : '#f3e8ff',
+          border: theme === 'dark' ? '1px solid #4c1d95' : '1px solid #c084fc', borderRadius: 6, padding: '2px 8px',
           letterSpacing: '0.1em', textTransform: 'uppercase',
         }}>
           Live Preview
@@ -542,12 +600,15 @@ export default function PlantFlowchart({ plantModel }) {
             <svg
               width={svgWidth}
               height={svgHeight}
-              style={{ display: 'block', background: '#0b0c10' }}
+              style={{ display: 'block', background: theme === 'dark' ? '#0b0c10' : '#ffffff', transition: 'background-color 0.3s' }}
             >
               {/* Defs: reusable arrow markers */}
               <defs>
                 <marker id="arrow-def" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
                   <path d="M0,0 L0,6 L8,3 z" fill="#4b5563" />
+                </marker>
+                <marker id="arrow-light-def" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L0,6 L8,3 z" fill="#9ca3af" />
                 </marker>
                 <marker id="arrow-hl" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
                   <path d="M0,0 L0,6 L8,3 z" fill="#a78bfa" />
@@ -562,7 +623,7 @@ export default function PlantFlowchart({ plantModel }) {
                     cx={col * 24 + 12}
                     cy={row * 24 + 12}
                     r={0.8}
-                    fill="#1f2937"
+                    fill={theme === 'dark' ? '#1f2937' : '#e5e7eb'}
                   />
                 ))
               )}
@@ -591,9 +652,9 @@ export default function PlantFlowchart({ plantModel }) {
                     key={i}
                     d={d}
                     fill="none"
-                    stroke={isHighlighted ? '#8b5cf6' : '#2d3748'}
+                    stroke={isHighlighted ? '#8b5cf6' : (theme === 'dark' ? '#2d3748' : '#cbd5e1')}
                     strokeWidth={isHighlighted ? 2 : 1.5}
-                    markerEnd={`url(#arrow-${isHighlighted ? 'hl' : 'def'})`}
+                    markerEnd={`url(#arrow-${isHighlighted ? 'hl' : (theme === 'dark' ? 'def' : 'light-def')})`}
                     style={{ transition: 'stroke 0.2s, stroke-width 0.2s' }}
                   />
                 );
@@ -603,7 +664,7 @@ export default function PlantFlowchart({ plantModel }) {
               {nodes.map((node) => {
                 const pos = positions.get(node.name);
                 if (!pos) return null;
-                const style = getStyle(node.label);
+                const style = getStyle(node.label, theme);
                 const isHovered = hoveredNode === node.name;
 
                 return (
@@ -633,17 +694,18 @@ export default function PlantFlowchart({ plantModel }) {
       {hoveredNode && (() => {
         const node = nodes.find((n) => n.name === hoveredNode);
         if (!node) return null;
-        const style = getStyle(node.label);
+        const style = getStyle(node.label, theme);
         const meta = Object.entries(node).filter(([k]) => !['name', 'label'].includes(k));
         return (
           <div style={{
             padding: '8px 16px',
-            background: '#13151a',
-            borderTop: '1px solid #1f2937',
+            background: theme === 'dark' ? '#13151a' : '#f9fafb',
+            borderTop: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
             display: 'flex',
             alignItems: 'center',
             gap: 16,
             flexWrap: 'wrap',
+            transition: 'background-color 0.3s, border-color 0.3s',
           }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: style.textColor }}>
               {node.name}
@@ -656,19 +718,19 @@ export default function PlantFlowchart({ plantModel }) {
               {node.label}
             </span>
             {meta.map(([k, v]) => (
-              <span key={k} style={{ fontSize: 10, color: '#9ca3af' }}>
-                <span style={{ color: '#6b7280' }}>{k}: </span>
-                <span style={{ color: '#e5e7eb' }}>{String(v)}</span>
+              <span key={k} style={{ fontSize: 10, color: theme === 'dark' ? '#9ca3af' : '#4b5563' }}>
+                <span style={{ color: theme === 'dark' ? '#6b7280' : '#9ca3af' }}>{k}: </span>
+                <span style={{ color: theme === 'dark' ? '#e5e7eb' : '#1f2937' }}>{String(v)}</span>
               </span>
             ))}
             {meta.length === 0 && (
-              <span style={{ fontSize: 10, color: '#4b5563' }}>No additional properties</span>
+              <span style={{ fontSize: 10, color: theme === 'dark' ? '#4b5563' : '#9ca3af' }}>No additional properties</span>
             )}
           </div>
         );
       })()}
 
-      <Legend />
+      <Legend theme={theme} />
     </div>
   );
 }

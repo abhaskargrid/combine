@@ -166,9 +166,9 @@ export default function Dashboard({ user }) {
   const transitionClass = (isResizingSidebar || isResizingChat) ? '' : 'transition-all duration-500 ease-in-out';
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#0b0c10] font-sans text-gray-200">
+    <div className="flex h-screen w-full overflow-hidden bg-white text-gray-800 dark:bg-[#0b0c10] font-sans dark:text-gray-200 transition-colors duration-300">
       <div
-        className={`z-10 flex-shrink-0 overflow-hidden bg-[#0b0c10] ${transitionClass}`}
+        className={`z-10 flex-shrink-0 overflow-hidden bg-gray-50 dark:bg-[#0b0c10] ${transitionClass}`}
         style={{ width: showSidebar ? sidebarWidth : 0 }}
       >
         <Sidebar
@@ -189,7 +189,7 @@ export default function Dashboard({ user }) {
           }}
           onDoubleClick={() => setSidebarWidth(256)}
           className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${
-            isResizingSidebar ? 'bg-purple-500' : 'bg-[#1f2937] hover:bg-purple-500'
+            isResizingSidebar ? 'bg-purple-500' : 'bg-gray-200 hover:bg-purple-500 dark:bg-[#1f2937] dark:hover:bg-purple-500'
           }`}
           title="Drag to resize, double-click to reset"
         >
@@ -198,7 +198,7 @@ export default function Dashboard({ user }) {
       )}
 
       <div
-        className={`z-10 flex-shrink-0 bg-[#13151a] overflow-hidden ${transitionClass}`}
+        className={`z-10 flex-shrink-0 bg-white dark:bg-[#13151a] overflow-hidden ${transitionClass}`}
         style={{
           width: showResults ? `${chatWidth}px` : (showSidebar ? `calc(100% - ${sidebarWidth}px)` : '100%'),
         }}
@@ -225,7 +225,7 @@ export default function Dashboard({ user }) {
           }}
           onDoubleClick={() => setChatWidth(420)}
           className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${
-            isResizingChat ? 'bg-purple-500' : 'bg-[#1f2937] hover:bg-purple-500'
+            isResizingChat ? 'bg-purple-500' : 'bg-gray-200 hover:bg-purple-500 dark:bg-[#1f2937] dark:hover:bg-purple-500'
           }`}
           title="Drag to resize, double-click to reset"
         >
@@ -234,14 +234,14 @@ export default function Dashboard({ user }) {
       )}
 
       <div
-        className={`overflow-hidden bg-[#0b0c10] ${transitionClass}`}
+        className={`overflow-hidden bg-white dark:bg-[#0b0c10] ${transitionClass}`}
         style={{
           width: showResults ? (showSidebar ? `calc(100% - ${sidebarWidth}px - ${chatWidth}px)` : `calc(100% - ${chatWidth}px)`) : '0px',
           opacity: showResults ? 1 : 0,
           pointerEvents: showResults ? 'auto' : 'none',
         }}
       >
-        <div className="h-full min-w-[750px] overflow-y-auto">
+        <div className="h-full min-w-[750px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
           <ResultsPanel
             data={simulationData}
             activeSession={activeSession}

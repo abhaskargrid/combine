@@ -13,14 +13,14 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#0b0c10] p-4">
+    <div className="flex flex-col h-full bg-gray-50 border-r border-gray-200 dark:bg-[#0b0c10] dark:border-none p-4 transition-colors duration-300">
       <div className="flex items-center gap-3 mb-8 px-2">
-        <div className="bg-transparent border border-purple-500/30 p-1.5 rounded-lg">
+        <div className="bg-purple-50 border border-purple-200 dark:bg-transparent dark:border-purple-500/30 p-1.5 rounded-lg">
           <Hexagon size={24} className="text-purple-500 fill-purple-500/20" />
         </div>
         <div>
-          <h1 className="text-white font-bold text-lg leading-tight">AI Harness</h1>
-          <p className="text-[10px] text-gray-500">Industrial Simulation Copilot</p>
+          <h1 className="text-gray-900 dark:text-white font-bold text-lg leading-tight">AI Harness</h1>
+          <p className="text-[10px] text-gray-500 dark:text-gray-400">Industrial Simulation Copilot</p>
         </div>
       </div>
 
@@ -28,26 +28,26 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
         {navItems.map((item, idx) => (
           <button
             key={idx}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-colors ${
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 ${
               item.active
-                ? 'bg-[#1a1d27] text-white border border-[#1f2937]'
-                : 'text-gray-400 hover:bg-[#1a1d27]/50 hover:text-white'
+                ? 'bg-white text-gray-900 border border-gray-200 dark:bg-[#1a1d27] dark:text-white dark:border-[#1f2937] shadow-sm dark:shadow-none'
+                : 'text-gray-500 hover:bg-gray-200/50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-[#1a1d27]/50 dark:hover:text-white'
             }`}
           >
-            <item.icon size={18} className={item.active ? 'text-purple-400' : ''} />
+            <item.icon size={18} className={item.active ? 'text-purple-500 dark:text-purple-400' : ''} />
             {item.label}
           </button>
         ))}
       </nav>
 
-      <div className="mb-4 rounded-xl border border-[#1f2937] bg-[#13151a] p-3">
+      <div className="mb-4 rounded-xl border border-gray-200 bg-white dark:border-[#1f2937] dark:bg-[#13151a] p-3 transition-colors duration-300 shadow-sm dark:shadow-none">
         <div className="mb-3 flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Sessions</span>
-          <span className="text-[10px] text-gray-500">{sessions.length}</span>
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">Sessions</span>
+          <span className="text-[10px] text-gray-400 dark:text-gray-500">{sessions.length}</span>
         </div>
         <div className="max-h-44 space-y-2 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
           {sessions.length === 0 && (
-            <p className="rounded-lg border border-dashed border-[#1f2937] px-3 py-4 text-xs text-gray-500">
+            <p className="rounded-lg border border-dashed border-gray-200 dark:border-[#1f2937] px-3 py-4 text-xs text-gray-400 dark:text-gray-500">
               No saved sessions yet. Create one to start storing chat history.
             </p>
           )}
@@ -57,14 +57,14 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
               <button
                 key={session.id}
                 onClick={() => onSelectSession?.(session.id)}
-                className={`w-full rounded-xl border px-3 py-3 text-left transition ${
+                className={`w-full rounded-xl border px-3 py-3 text-left transition-all duration-200 ${
                   isActive
-                    ? 'border-purple-500/40 bg-purple-500/10 text-white'
-                    : 'border-[#1f2937] bg-[#0f1117] text-gray-300 hover:border-[#374151] hover:text-white'
+                    ? 'border-purple-500/30 bg-purple-50 text-purple-700 dark:border-purple-500/40 dark:bg-purple-500/10 dark:text-white'
+                    : 'border-gray-100 bg-gray-50/50 text-gray-600 hover:border-gray-300 hover:text-gray-900 dark:border-[#1f2937] dark:bg-[#0f1117] dark:text-gray-300 dark:hover:border-[#374151] dark:hover:text-white'
                 }`}
               >
-                <div className="text-xs font-medium">Session {sessions.length - index}</div>
-                <div className="mt-1 truncate font-mono text-[10px] text-gray-500">{session.id}</div>
+                <div className={`text-xs font-medium ${isActive ? 'text-purple-700 dark:text-white' : 'text-gray-700 dark:text-gray-300'}`}>Session {sessions.length - index}</div>
+                <div className="mt-1 truncate font-mono text-[10px] text-gray-400 dark:text-gray-500">{session.id}</div>
               </button>
             );
           })}
@@ -72,14 +72,14 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
       </div>
 
       <div className="mt-auto">
-        <div className="bg-[#13151a] rounded-xl p-4 border border-[#1f2937] mb-4">
+        <div className="bg-white rounded-xl p-4 border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] mb-4 transition-colors duration-300 shadow-sm dark:shadow-none">
           <div className="flex items-center gap-2 mb-3">
-            <span className={`w-2 h-2 rounded-full ${activeSession ? 'bg-green-500' : 'bg-gray-600'}`}></span>
-            <span className="text-xs font-semibold text-white">Active Session</span>
+            <span className={`w-2 h-2 rounded-full ${activeSession ? 'bg-green-500' : 'bg-gray-400 dark:bg-gray-600'}`}></span>
+            <span className="text-xs font-semibold text-gray-800 dark:text-white">Active Session</span>
           </div>
           <div className="space-y-1">
-             <p className="text-[10px] text-gray-500">Session ID</p>
-             <p className="text-xs font-mono text-gray-300 truncate">{activeSession || "None"}</p>
+             <p className="text-[10px] text-gray-400 dark:text-gray-500">Session ID</p>
+             <p className="text-xs font-mono text-gray-700 dark:text-gray-300 truncate">{activeSession || "None"}</p>
           </div>
         </div>
         
@@ -87,7 +87,7 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
           <button 
             onClick={onClearChat}
             disabled={!activeSession}
-            className="flex items-center justify-center gap-2 flex-1 py-3 border border-red-900/50 text-red-500 rounded-xl hover:bg-red-900/20 text-sm transition-colors disabled:opacity-50"
+            className="flex items-center justify-center gap-2 flex-1 py-3 border border-red-200 text-red-600 rounded-xl hover:bg-red-50 dark:border-red-900/50 dark:text-red-500 dark:hover:bg-red-900/20 text-sm transition-all duration-200 disabled:opacity-50 disabled:hover:bg-transparent"
           >
             <Trash2 size={16} /> Clear
           </button>

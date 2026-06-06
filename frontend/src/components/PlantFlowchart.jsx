@@ -337,7 +337,10 @@ function Legend({ theme = 'dark' }) {
   ];
   return (
     <div style={{
-      display: 'flex', gap: '16px', padding: '10px 16px',
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: '12px 16px',
+      padding: '10px 16px',
       background: theme === 'dark' ? '#0d0f14' : '#f9fafb',
       borderTop: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
       borderBottomLeftRadius: '12px', borderBottomRightRadius: '12px',
@@ -462,6 +465,7 @@ export default function PlantFlowchart({ plantModel }) {
         padding: '12px 16px',
         borderBottom: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,

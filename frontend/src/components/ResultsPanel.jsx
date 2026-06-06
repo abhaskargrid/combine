@@ -66,14 +66,14 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
       : [
         { name: 'S1', value: Math.max(0, Number(stats.utilization || 0) - 3), color: '#3b82f6' },
         { name: 'S2', value: Number(stats.utilization || 0), color: '#10b981' },
-        { name: 'S3', value: Math.min(100, Number(stats.utilization || 0) + 2), color: '#8b5cf6' },
+        { name: 'S3', value: Math.min(100, Number(stats.utilization || 0) + 2), color: '#06b6d4' },
       ];
 
   const kpis = [
     { label: 'Throughput', value: stats.throughput ?? 0, unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
     { label: 'Utilization', value: `${stats.utilization ?? 0}%`, unit: '', trend: '8.3%', up: true, icon: Activity, color: 'text-green-500' },
     { label: 'Avg. Cycle Time', value: stats.cycleTime ?? 0, unit: 'sec', trend: '3.2%', up: false, icon: Clock, color: 'text-orange-500' },
-    { label: 'WIP', value: stats.wip ?? 0, unit: 'units', trend: '5.1%', up: true, icon: BoxIcon, color: 'text-purple-500' },
+    { label: 'WIP', value: stats.wip ?? 0, unit: 'units', trend: '5.1%', up: true, icon: BoxIcon, color: 'text-sky-500' },
     { label: 'Energy Usage', value: stats.energy ?? 0, unit: 'kWh', trend: '2.7%', up: true, icon: Zap, color: 'text-yellow-500' },
   ];
 
@@ -131,7 +131,7 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <HelpCircle size={18} className="text-gray-500 dark:text-gray-400" />
-          <div className="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-xs text-white font-bold">TG</div>
+          <div className="w-8 h-8 rounded-full bg-sky-600 flex items-center justify-center text-xs text-white font-bold">TG</div>
           <span className="text-sm text-gray-600 dark:text-gray-300">Team 6 ▾</span>
         </div>
       </div>
@@ -158,7 +158,7 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
           <button
             onClick={handleExportReport}
             disabled={!hasExportData}
-            className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-700 transition disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded-lg text-sm hover:bg-sky-700 transition disabled:opacity-50 shadow-md shadow-sky-600/15"
           >
             <ExternalLink size={14} /> Export Report
           </button>
@@ -173,7 +173,7 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
             id={`tab-${tab.toLowerCase().replace(/\s+/g, '-')}`}
             onClick={() => setActiveTab(tab)}
             className={`pb-3 font-medium transition-colors ${activeTab === tab
-                ? 'border-b-2 border-purple-600 text-purple-600 dark:border-purple-500 dark:text-purple-400'
+                ? 'border-b-2 border-sky-600 text-sky-600 dark:border-sky-500 dark:text-sky-400'
                 : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
               }`}
           >
@@ -202,16 +202,16 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
 
           <div>
             <h3 className="text-gray-900 dark:text-white font-medium text-sm mb-4">Key Performance Indicators (KPIs)</h3>
-            <div className="grid grid-cols-5 gap-4">
+            <div className="flex flex-wrap gap-4">
               {kpis.map((kpi, i) => (
-                <div key={i} className="bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-4 shadow-sm dark:shadow-none transition-colors duration-300">
+                <div key={i} className="flex-1 min-w-[140px] bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-4 shadow-sm dark:shadow-none transition-all duration-300">
                   <div className="flex items-center gap-2 mb-2">
                     <kpi.icon size={14} className={kpi.color} />
-                    <span className="text-xs text-gray-505 dark:text-gray-400">{kpi.label}</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">{kpi.label}</span>
                   </div>
                   <div className="flex items-baseline gap-1 mb-2">
                     <span className="text-2xl font-bold text-gray-900 dark:text-white">{kpi.value}</span>
-                    <span className="text-xs text-gray-400 dark:text-gray-505">{kpi.unit}</span>
+                    <span className="text-xs text-gray-400 dark:text-gray-500">{kpi.unit}</span>
                   </div>
                   <div className={`flex items-center gap-1 text-[10px] ${kpi.up ? 'text-green-600 dark:text-green-500' : 'text-red-600 dark:text-red-500'}`}>
                     {kpi.up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
@@ -222,8 +222,8 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-6 pb-6">
-            <div className="col-span-2 bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-5 shadow-sm dark:shadow-none transition-colors duration-300">
+          <div className="flex flex-wrap gap-6 pb-6">
+            <div className="flex-[2_2_0%] min-w-[300px] bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-5 shadow-sm dark:shadow-none transition-all duration-300">
               <h3 className="text-gray-900 dark:text-white font-medium text-sm mb-4">Throughput Over Time</h3>
               <div className="h-48">
                 <ResponsiveContainer width="100%" height="100%">
@@ -231,13 +231,13 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
                     <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#1f2937' : '#e5e7eb'} vertical={false} />
                     <XAxis dataKey="time" stroke={theme === 'dark' ? '#4b5563' : '#9ca3af'} fontSize={10} tickLine={false} axisLine={false} />
                     <YAxis stroke={theme === 'dark' ? '#4b5563' : '#9ca3af'} fontSize={10} tickLine={false} axisLine={false} />
-                    <Line type="monotone" dataKey="value" stroke="#8b5cf6" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="value" stroke="#0ea5e9" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-5 shadow-sm dark:shadow-none transition-colors duration-300">
+            <div className="flex-[1_1_0%] min-w-[220px] bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-5 shadow-sm dark:shadow-none transition-all duration-300">
               <h3 className="text-gray-900 dark:text-white font-medium text-sm mb-4">Resource Utilization</h3>
               <div className="h-48 flex items-center justify-center relative">
                 <ResponsiveContainer width="100%" height="100%">
@@ -249,7 +249,7 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
                   <span className="text-xl font-bold text-gray-900 dark:text-white">{stats.utilization ?? 0}%</span>
-                  <span className="text-[10px] text-gray-400 dark:text-gray-505">Average</span>
+                  <span className="text-[10px] text-gray-400 dark:text-gray-500">Average</span>
                 </div>
               </div>
             </div>

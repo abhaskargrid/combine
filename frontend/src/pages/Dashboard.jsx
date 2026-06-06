@@ -188,9 +188,8 @@ export default function Dashboard({ user }) {
             setIsResizingSidebar(true);
           }}
           onDoubleClick={() => setSidebarWidth(256)}
-          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${
-            isResizingSidebar ? 'bg-purple-500' : 'bg-gray-200 hover:bg-purple-500 dark:bg-[#1f2937] dark:hover:bg-purple-500'
-          }`}
+          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${isResizingSidebar ? 'bg-sky-500' : 'bg-gray-200 hover:bg-sky-500 dark:bg-[#1f2937] dark:hover:bg-sky-500'
+            }`}
           title="Drag to resize, double-click to reset"
         >
           <div className="absolute inset-y-0 -left-2 -right-2 cursor-col-resize" />
@@ -224,9 +223,8 @@ export default function Dashboard({ user }) {
             setIsResizingChat(true);
           }}
           onDoubleClick={() => setChatWidth(420)}
-          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${
-            isResizingChat ? 'bg-purple-500' : 'bg-gray-200 hover:bg-purple-500 dark:bg-[#1f2937] dark:hover:bg-purple-500'
-          }`}
+          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${isResizingChat ? 'bg-sky-500' : 'bg-gray-200 hover:bg-sky-500 dark:bg-[#1f2937] dark:hover:bg-sky-500'
+            }`}
           title="Drag to resize, double-click to reset"
         >
           <div className="absolute inset-y-0 -left-2 -right-2 cursor-col-resize" />
@@ -241,7 +239,7 @@ export default function Dashboard({ user }) {
           pointerEvents: showResults ? 'auto' : 'none',
         }}
       >
-        <div className="h-full min-w-[750px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
+        <div className="h-full min-w-0 w-full overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
           <ResultsPanel
             data={simulationData}
             activeSession={activeSession}

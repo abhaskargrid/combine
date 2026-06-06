@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { authApi } from '../api/authApi';
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, isSlidingPanel = false }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,7 +24,7 @@ export default function Login({ onLogin }) {
   };
 
   return (
-    <div className="w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-lg dark:border-[#1f2937] dark:bg-[#13151a] dark:shadow-[0_20px_80px_rgba(0,0,0,0.35)]">
+    <div className={isSlidingPanel ? "w-full p-8 bg-transparent" : "w-full rounded-3xl border border-gray-200 bg-white p-8 shadow-lg dark:border-[#1f2937] dark:bg-[#13151a] dark:shadow-[0_20px_80px_rgba(0,0,0,0.35)]"}>
       <div className="mb-6">
         <h2 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white">Login</h2>
       </div>
@@ -40,7 +40,7 @@ export default function Login({ onLogin }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-purple-500 focus:bg-white dark:border-[#1f2937] dark:bg-[#0b0c10] dark:text-white dark:focus:bg-transparent"
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition duration-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white dark:border-[#1f2937] dark:bg-[#0b0c10] dark:text-white dark:focus:bg-transparent"
           />
         </label>
 
@@ -54,19 +54,19 @@ export default function Login({ onLogin }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-purple-500 focus:bg-white dark:border-[#1f2937] dark:bg-[#0b0c10] dark:text-white dark:focus:bg-transparent"
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none transition duration-200 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 focus:bg-white dark:border-[#1f2937] dark:bg-[#0b0c10] dark:text-white dark:focus:bg-transparent"
           />
         </label>
 
         {error && (
-          <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-600 dark:text-rose-200">
             {error}
           </div>
         )}
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-purple-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-purple-700"
+          className="w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-sky-700 hover:scale-[1.01] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-sky-500/40 shadow-lg shadow-sky-600/10"
         >
           Login
         </button>

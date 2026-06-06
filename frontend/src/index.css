@@ -5,11 +5,142 @@
 @theme {
   --scrollbar-thumb: #374151;
   --scrollbar-track: transparent;
+
+  /* Tailwind v4 animation registrations */
+  --animate-fade-in: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-fade-in-up: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-float-alt: floatAlt 7s ease-in-out infinite;
+  --animate-gradient-pan: gradient-pan 6s ease infinite;
+  --animate-glow-slow: ambient-glow 15s ease-in-out infinite;
+  --animate-glow-delayed: ambient-glow 18s ease-in-out infinite 2.5s;
+  --animate-spin-slow: spin-slow 30s linear infinite;
+  --animate-tab-slide: tabSlide 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-tab-slide-out: tabSlideOut 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
+  --animate-card-enter: cardEnter 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  --animate-orb-drift: orbDrift 20s ease-in-out infinite;
+  --animate-orb-drift-alt: orbDriftAlt 25s ease-in-out infinite;
+  --animate-shine-sweep: shineSweep 3.5s ease-in-out infinite;
+  --animate-border-pulse: borderPulse 3s ease-in-out infinite;
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes tabSlide {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.99);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes tabSlideOut {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.99);
+    }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @keyframes floatAlt {
+    0%, 100% { transform: translateY(0px) translateX(0px); }
+    33% { transform: translateY(-10px) translateX(5px); }
+    66% { transform: translateY(5px) translateX(-5px); }
+  }
+
+  @keyframes gradient-pan {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  @keyframes ambient-glow {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+    }
+    33% {
+      transform: translate(30px, -30px) scale(1.15);
+    }
+    66% {
+      transform: translate(-20px, 20px) scale(0.9);
+    }
+  }
+
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes cardEnter {
+    from {
+      opacity: 0;
+      transform: translateY(32px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes orbDrift {
+    0% { transform: translate(0%, 0%) scale(1); }
+    20% { transform: translate(15%, -20%) scale(1.1); }
+    40% { transform: translate(-10%, 15%) scale(0.95); }
+    60% { transform: translate(20%, 10%) scale(1.05); }
+    80% { transform: translate(-15%, -10%) scale(1.1); }
+    100% { transform: translate(0%, 0%) scale(1); }
+  }
+
+  @keyframes orbDriftAlt {
+    0% { transform: translate(0%, 0%) scale(1); }
+    25% { transform: translate(-20%, 15%) scale(1.08); }
+    50% { transform: translate(15%, -15%) scale(0.92); }
+    75% { transform: translate(-10%, 20%) scale(1.05); }
+    100% { transform: translate(0%, 0%) scale(1); }
+  }
+
+  @keyframes shineSweep {
+    0% { transform: translateX(-100%) skewX(-15deg); opacity: 0; }
+    10% { opacity: 0.5; }
+    50% { transform: translateX(200%) skewX(-15deg); opacity: 0.3; }
+    51% { opacity: 0; }
+    100% { transform: translateX(200%) skewX(-15deg); opacity: 0; }
+  }
+
+  @keyframes borderPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
+    50% { box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12), 0 0 40px 0 rgba(14, 165, 233, 0.06); }
+  }
 }
 
 @utility scrollbar-thin {
   &::-webkit-scrollbar {
     width: 6px;
+    height: 6px;
   }
 }
 
@@ -24,4 +155,104 @@
   &::-webkit-scrollbar-track {
     background-color: var(--scrollbar-track);
   }
+}
+
+@utility grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
+}
+
+@utility dark-grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+}
+
+@utility animate-gradient-text {
+  background-size: 200% auto;
+  animation: var(--animate-gradient-pan);
+}
+
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-on-scroll.is-revealed {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+@utility animate-glow-slow {
+  animation: var(--animate-glow-slow);
+}
+
+@utility animate-glow-delayed {
+  animation: var(--animate-glow-delayed);
+}
+
+@utility animate-spin-slow {
+  animation: var(--animate-spin-slow);
+}
+
+@utility animate-tab-slide {
+  animation: var(--animate-tab-slide);
+}
+
+@utility animate-tab-slide-out {
+  animation: var(--animate-tab-slide-out);
+}
+
+@utility animate-card-enter {
+  animation: var(--animate-card-enter);
+}
+
+@utility animate-orb-drift {
+  animation: var(--animate-orb-drift);
+}
+
+@utility animate-orb-drift-alt {
+  animation: var(--animate-orb-drift-alt);
+}
+
+@utility animate-float-slow {
+  animation: var(--animate-float-slow);
+}
+
+@utility animate-float-alt {
+  animation: var(--animate-float-alt);
+}
+
+@utility animate-border-pulse {
+  animation: var(--animate-border-pulse);
+}
+
+/* Auth card shine sweep overlay */
+.auth-shine-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  z-index: 30;
+}
+
+.auth-shine-overlay::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 80%
+  );
+  animation: shineSweep 4s ease-in-out infinite;
 }

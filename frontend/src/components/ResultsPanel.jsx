@@ -139,26 +139,26 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
       {/* Title + actions */}
       <div className="flex justify-between items-end mb-6">
         <div className="flex items-center gap-3">
-          <div className="bg-gray-100 dark:bg-[#1a1d27] p-2 rounded-lg border border-gray-200 dark:border-[#1f2937]">
-            <BarChart2 size={24} className="text-blue-500" />
+          <div className="bg-sky-50 dark:bg-[#1a1d27] p-2.5 rounded-xl border border-sky-100 dark:border-[#1f2937] flex items-center justify-center">
+            <BarChart2 size={24} className="text-sky-600 dark:text-sky-400" />
           </div>
           <div>
             <h2 className="text-gray-900 dark:text-white font-bold text-xl">Output / Results</h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Simulation results and insights</p>
+            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">Simulation results and insights</p>
           </div>
         </div>
         <div className="flex gap-3">
           <button
             onClick={handleDownloadJson}
             disabled={!hasExportData}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-100 border border-gray-200 text-gray-700 dark:bg-[#1a1d27] dark:border-[#1f2937] dark:text-white rounded-lg text-sm transition disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-[#1a1d27] dark:border-[#1f2937] dark:text-white rounded-xl text-sm transition-all disabled:opacity-50 cursor-pointer shadow-sm"
           >
             <Download size={14} /> Download
           </button>
           <button
             onClick={handleExportReport}
             disabled={!hasExportData}
-            className="flex items-center gap-2 px-4 py-2 bg-sky-600 text-white rounded-lg text-sm hover:bg-sky-700 transition disabled:opacity-50 shadow-md shadow-sky-600/15"
+            className="flex items-center gap-2 px-4 py-2.5 bg-sky-600 text-white rounded-xl text-sm hover:bg-sky-700 transition disabled:opacity-50 cursor-pointer shadow-md shadow-sky-600/10"
           >
             <ExternalLink size={14} /> Export Report
           </button>
@@ -166,15 +166,15 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-6 border-b border-gray-200 dark:border-[#1f2937] mb-6 text-sm">
+      <div className="flex gap-6 border-b border-slate-200 dark:border-[#1f2937] mb-6 text-sm">
         {TABS.map((tab) => (
           <button
             key={tab}
             id={`tab-${tab.toLowerCase().replace(/\s+/g, '-')}`}
             onClick={() => setActiveTab(tab)}
-            className={`pb-3 font-medium transition-colors ${activeTab === tab
+            className={`pb-3 font-semibold transition-colors cursor-pointer ${activeTab === tab
                 ? 'border-b-2 border-sky-600 text-sky-600 dark:border-sky-500 dark:text-sky-400'
-                : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
+                : 'text-slate-500 hover:text-slate-700 dark:hover:text-gray-300'
               }`}
           >
             {tab}
@@ -185,36 +185,41 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
       {/* ── Overview Tab ──────────────────────────────────────────────────────── */}
       {activeTab === 'Overview' && (
         <div className="flex-1 space-y-6">
-          <div className="bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-5 shadow-sm dark:shadow-none transition-colors duration-300">
+          <div className="bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-2xl p-5 shadow-sm shadow-slate-100/50 dark:shadow-none transition-all duration-300">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
-                <h3 className="text-gray-900 dark:text-white font-medium text-sm">SimTalk Code</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Backend-generated SimTalk will appear here once it is available.</p>
+                <h3 className="text-gray-900 dark:text-white font-bold text-sm">SimTalk Code</h3>
+                <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5">Backend-generated SimTalk will appear here once it is available.</p>
               </div>
-              <span className="rounded-full border border-gray-200 dark:border-[#2b3140] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">
+              <span className="rounded-full bg-slate-100 border border-slate-200 text-slate-600 dark:bg-[#202431] dark:border-[#2b3140] dark:text-gray-400 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.2em]">
                 Backend
               </span>
             </div>
-            <pre className="overflow-x-auto rounded-lg border border-gray-200 bg-gray-50 dark:border-[#1f2937] dark:bg-[#0b0c10] p-4 text-xs leading-6 text-gray-700 dark:text-gray-300 transition-colors duration-300">
+            {/* Always dark themed code block for developer aesthetic */}
+            <pre className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-6 text-slate-200 transition-colors duration-300 font-mono shadow-inner shadow-black/40">
               <code>{visibleSimtalk}</code>
             </pre>
           </div>
 
           <div>
-            <h3 className="text-gray-900 dark:text-white font-medium text-sm mb-4">Key Performance Indicators (KPIs)</h3>
+            <h3 className="text-gray-900 dark:text-white font-bold text-sm mb-4">Key Performance Indicators (KPIs)</h3>
             <div className="flex flex-wrap gap-4">
               {kpis.map((kpi, i) => (
-                <div key={i} className="flex-1 min-w-[140px] bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-4 shadow-sm dark:shadow-none transition-all duration-300">
+                <div key={i} className="flex-1 min-w-[140px] bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-4 shadow-sm shadow-slate-100/40 dark:shadow-none hover:shadow-md hover:border-slate-300 dark:hover:border-gray-700 transition-all duration-300">
                   <div className="flex items-center gap-2 mb-2">
-                    <kpi.icon size={14} className={kpi.color} />
-                    <span className="text-xs text-gray-500 dark:text-gray-400">{kpi.label}</span>
+                    <kpi.icon size={14} className={`${kpi.color} flex-shrink-0`} />
+                    <span className="text-xs text-slate-500 dark:text-gray-400 font-medium">{kpi.label}</span>
                   </div>
                   <div className="flex items-baseline gap-1 mb-2">
-                    <span className="text-2xl font-bold text-gray-900 dark:text-white">{kpi.value}</span>
-                    <span className="text-xs text-gray-400 dark:text-gray-500">{kpi.unit}</span>
+                    <span className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">{kpi.value}</span>
+                    {kpi.unit && <span className="text-[10px] text-slate-400 dark:text-gray-500 font-semibold">{kpi.unit}</span>}
                   </div>
-                  <div className={`flex items-center gap-1 text-[10px] ${kpi.up ? 'text-green-600 dark:text-green-500' : 'text-red-600 dark:text-red-500'}`}>
-                    {kpi.up ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                  <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold ${
+                    kpi.up 
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-100/50 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-none' 
+                      : 'bg-rose-50 text-rose-700 border border-rose-100/50 dark:bg-rose-500/10 dark:text-rose-400 dark:border-none'
+                  }`}>
+                    {kpi.up ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
                     <span>{kpi.trend}</span>
                   </div>
                 </div>
@@ -223,22 +228,22 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
           </div>
 
           <div className="flex flex-wrap gap-6 pb-6">
-            <div className="flex-[2_2_0%] min-w-[300px] bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-5 shadow-sm dark:shadow-none transition-all duration-300">
-              <h3 className="text-gray-900 dark:text-white font-medium text-sm mb-4">Throughput Over Time</h3>
+            <div className="flex-[2_2_0%] min-w-[300px] bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-2xl p-5 shadow-sm shadow-slate-100/40 dark:shadow-none hover:shadow-md transition-all duration-300">
+              <h3 className="text-gray-900 dark:text-white font-bold text-sm mb-4">Throughput Over Time</h3>
               <div className="h-48">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={throughputTimeline}>
-                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#1f2937' : '#e5e7eb'} vertical={false} />
-                    <XAxis dataKey="time" stroke={theme === 'dark' ? '#4b5563' : '#9ca3af'} fontSize={10} tickLine={false} axisLine={false} />
-                    <YAxis stroke={theme === 'dark' ? '#4b5563' : '#9ca3af'} fontSize={10} tickLine={false} axisLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#1f2937' : '#f1f5f9'} vertical={false} />
+                    <XAxis dataKey="time" stroke={theme === 'dark' ? '#4b5563' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
+                    <YAxis stroke={theme === 'dark' ? '#4b5563' : '#94a3b8'} fontSize={10} tickLine={false} axisLine={false} />
                     <Line type="monotone" dataKey="value" stroke="#0ea5e9" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="flex-[1_1_0%] min-w-[220px] bg-white border border-gray-200 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-5 shadow-sm dark:shadow-none transition-all duration-300">
-              <h3 className="text-gray-900 dark:text-white font-medium text-sm mb-4">Resource Utilization</h3>
+            <div className="flex-[1_1_0%] min-w-[220px] bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-2xl p-5 shadow-sm shadow-slate-100/40 dark:shadow-none hover:shadow-md transition-all duration-300">
+              <h3 className="text-gray-900 dark:text-white font-bold text-sm mb-4">Resource Utilization</h3>
               <div className="h-48 flex items-center justify-center relative">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -248,8 +253,8 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-                  <span className="text-xl font-bold text-gray-900 dark:text-white">{stats.utilization ?? 0}%</span>
-                  <span className="text-[10px] text-gray-400 dark:text-gray-500">Average</span>
+                  <span className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">{stats.utilization ?? 0}%</span>
+                  <span className="text-[10px] text-slate-400 dark:text-gray-500 font-semibold">Average</span>
                 </div>
               </div>
             </div>
@@ -262,7 +267,7 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
         <div className="flex-1 overflow-auto pb-6">
           <div className="mb-4">
             <h3 className="text-gray-900 dark:text-white font-medium text-sm">Plant Model Topology</h3>
-            <p className="text-xs text-gray-505 dark:text-gray-400 mt-1">
+            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">
               Auto-generated from plant JSON. Hover a node to inspect its properties and connections.
             </p>
           </div>
@@ -272,8 +277,8 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
             </div>
           )}
           {plantModelError && !plantModelLoading && (
-            <div className="flex items-center justify-center h-48 rounded-xl border border-red-900 bg-[#13151a]">
-              <span className="text-red-400 text-sm">⚠ {plantModelError}</span>
+            <div className="flex items-center justify-center h-48 rounded-xl border border-rose-200 bg-rose-50/50 text-rose-600 dark:border-rose-950/30 dark:bg-rose-950/10 dark:text-rose-400">
+              <span className="text-sm font-semibold">⚠ {plantModelError}</span>
             </div>
           )}
           {plantModel && !plantModelLoading && (

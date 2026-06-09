@@ -1,7 +1,8 @@
 import React from 'react';
-import { MessageSquare, Folder, Box, Activity, BarChart2, History, Settings, Trash2, Hexagon, Plus } from 'lucide-react';
+import { MessageSquare, Folder, Box, Activity, BarChart2, History, Settings, Trash2, Hexagon, Plus, LogOut } from 'lucide-react';
 
-export default function Sidebar({ activeSession, onNewSession, onClearChat, onSelectSession, sessions = [] }) {
+export default function Sidebar({ activeSession, activeSessionLabel, onNewSession, onClearChat, onSelectSession, sessions = [], isLoadingSessions, onLogout }) {
+
   const navItems = [
     { icon: MessageSquare, label: 'Chat', active: true },
     // { icon: Folder, label: 'Projects' },
@@ -13,7 +14,7 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
   ];
 
   return (
-    <div className="flex flex-col h-full bg-slate-50/80 border-r border-slate-200/50 dark:bg-[#0b0c10] dark:border-none p-4 transition-colors duration-300">
+    <div className="flex flex-col h-full bg-gray-50 border-r border-slate-200/50 dark:bg-[#0b0c10] dark:border-none p-4 transition-colors duration-300">
       <div className="flex items-center gap-3 mb-8 px-2">
         <div className="bg-sky-50 border border-sky-100 dark:bg-transparent dark:border-sky-500/30 p-1.5 rounded-lg flex items-center justify-center">
           <Hexagon size={24} className="text-sky-500 fill-sky-500/10 animate-spin-slow" />
@@ -46,28 +47,36 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
           <span className="text-[10px] bg-slate-100 dark:bg-[#1f2937] text-slate-600 dark:text-slate-400 px-1.5 py-0.5 rounded-md font-semibold">{sessions.length}</span>
         </div>
         <div className="max-h-44 space-y-2 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-700 scrollbar-track-transparent">
-          {sessions.length === 0 && (
+          {isLoadingSessions ? (
+            <div className="space-y-2 animate-pulse">
+              <div className="h-[42px] bg-slate-200/50 dark:bg-[#1f2937]/50 rounded-xl w-full"></div>
+              <div className="h-[42px] bg-slate-200/50 dark:bg-[#1f2937]/50 rounded-xl w-full"></div>
+              <div className="h-[42px] bg-slate-200/50 dark:bg-[#1f2937]/50 rounded-xl w-full"></div>
+            </div>
+          ) : sessions.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 dark:border-[#1f2937] px-3 py-4 text-xs text-slate-400 dark:text-gray-500 text-center">
               No saved sessions yet. Create one to start storing chat history.
             </p>
+          ) : (
+            sessions.map((session, index) => {
+              const isActive = session.id === activeSession;
+              return (
+                <button
+                  key={session.id}
+                  onClick={() => onSelectSession?.(session.id)}
+                  className={`w-full rounded-xl border px-3 py-3 text-left transition-all duration-200 cursor-pointer ${
+                    isActive
+                      ? 'border-sky-500/20 bg-sky-50/60 text-sky-700 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-white'
+                      : 'border-slate-100 bg-slate-50/50 text-slate-600 hover:border-slate-200 hover:bg-slate-100/40 hover:text-slate-900 dark:border-[#1f2937] dark:bg-[#0f1117] dark:text-gray-300 dark:hover:border-[#374151] dark:hover:text-white'
+                  }`}
+                >
+                  <div className={`text-xs font-semibold ${isActive ? 'text-sky-700 dark:text-white' : 'text-slate-700 dark:text-gray-300'}`}>
+                    {session.project_name || `Session ${sessions.length - index}`}
+                  </div>
+                </button>
+              );
+            })
           )}
-          {sessions.map((session, index) => {
-            const isActive = session.id === activeSession;
-            return (
-              <button
-                key={session.id}
-                onClick={() => onSelectSession?.(session.id)}
-                className={`w-full rounded-xl border px-3 py-3 text-left transition-all duration-200 cursor-pointer ${
-                  isActive
-                    ? 'border-sky-500/20 bg-sky-50/60 text-sky-700 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-white'
-                    : 'border-slate-100 bg-slate-50/50 text-slate-600 hover:border-slate-200 hover:bg-slate-100/40 hover:text-slate-900 dark:border-[#1f2937] dark:bg-[#0f1117] dark:text-gray-300 dark:hover:border-[#374151] dark:hover:text-white'
-                }`}
-              >
-                <div className={`text-xs font-semibold ${isActive ? 'text-sky-700 dark:text-white' : 'text-slate-700 dark:text-gray-300'}`}>Session {sessions.length - index}</div>
-                <div className="mt-1 truncate font-mono text-[9px] text-slate-400 dark:text-gray-500">{session.id}</div>
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -78,8 +87,8 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
             <span className="text-xs font-bold text-slate-700 dark:text-white">Active Session</span>
           </div>
           <div className="space-y-1">
-             <p className="text-[10px] text-slate-400 dark:text-gray-500 font-medium">Session ID</p>
-             <p className="text-xs font-mono text-slate-700 dark:text-gray-300 truncate">{activeSession || "None"}</p>
+             <p className="text-[10px] text-slate-400 dark:text-gray-500 font-medium">Session</p>
+             <p className="text-xs font-semibold text-slate-700 dark:text-gray-300 truncate">{activeSessionLabel}</p>
           </div>
         </div>
         
@@ -98,6 +107,14 @@ export default function Sidebar({ activeSession, onNewSession, onClearChat, onSe
             <Plus size={16} /> New
           </button>
         </div>
+
+        <button
+          onClick={onLogout}
+          className="w-full flex items-center justify-center gap-2 py-2.5 mt-2 rounded-xl border border-slate-200/60 text-slate-400 hover:text-rose-500 hover:border-rose-200 hover:bg-rose-50/30 dark:border-[#1f2937] dark:text-gray-500 dark:hover:text-rose-400 dark:hover:border-rose-900/40 dark:hover:bg-rose-950/10 text-xs font-semibold transition-all duration-200 cursor-pointer"
+          title="Log out of AI Harness"
+        >
+          <LogOut size={14} /> Log Out
+        </button>
       </div>
     </div>
   );

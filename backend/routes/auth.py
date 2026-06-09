@@ -31,7 +31,7 @@ def _parse_error(response: requests.Response) -> str:
 
 def _build_auth_response(payload: dict[str, Any]) -> AuthResponse:
     user = payload.get("user") or {}
-    session = payload.get("session")
+    access_token = payload.get("access_token")
     return AuthResponse(
         user={
             "id": user.get("id"),
@@ -40,11 +40,11 @@ def _build_auth_response(payload: dict[str, Any]) -> AuthResponse:
         },
         session=(
             {
-                "access_token": session.get("access_token"),
-                "token_type": session.get("token_type", "bearer"),
-                "refresh_token": session.get("refresh_token"),
+                "access_token": access_token,
+                "token_type": payload.get("token_type", "bearer"),
+                "refresh_token": payload.get("refresh_token"),
             }
-            if isinstance(session, dict)
+            if access_token
             else None
         ),
     )

@@ -1,43 +1,27 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
-
-async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-    ...options,
-  });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.detail || 'Request failed');
-  }
-
-  return data;
-}
+import { request } from './client';
 
 export const sessionApi = {
-  createSession: async (userId) =>
-    request('/sessions', {
-      method: 'POST',
-      body: JSON.stringify({ user_id: userId }),
-    }),
+  // user_id is now derived from the JWT on the backend
+  createSession: async () =>
+    request('/sessions', { method: 'POST' }),
 
   getSession: async (sessionId) => request(`/sessions/${sessionId}`),
 
-  getUserSessions: async (userId) =>
-    request(`/sessions?user_id=${encodeURIComponent(userId)}`),
+  getUserSessions: async () => request('/sessions'),
 
   deleteSession: async (sessionId) =>
+    request(`/sessions/${sessionId}`, { method: 'DELETE' }),
+
+  updateSession: async (sessionId, projectName) =>
     request(`/sessions/${sessionId}`, {
-      method: 'DELETE',
+      method: 'PATCH',
+      body: JSON.stringify({ project_name: projectName }),
     }),
 
-  sendMessage: async (sessionId, userId, text) =>
+  // user_id is now derived from the JWT on the backend
+  sendMessage: async (sessionId, text) =>
     request(`/sessions/${sessionId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ user_id: userId, text }),
+      body: JSON.stringify({ text }),
     }),
 };

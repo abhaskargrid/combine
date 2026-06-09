@@ -11,7 +11,7 @@ export default function Login({ onLogin, isSlidingPanel = false }) {
     setError('');
     try {
       const data = await authApi.login(email, password);
-      onLogin(data.user);
+      onLogin(data);  // pass full response so App.jsx can extract access_token
     } catch (err) {
       if (err.message.toLowerCase().includes('email not confirmed')) {
         setError(

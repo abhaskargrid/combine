@@ -13,13 +13,16 @@ class ChatMessage(BaseModel):
     code: str | None = None
 
 
-class SessionCreateRequest(BaseModel):
-    user_id: str
+
+
+class SessionUpdateRequest(BaseModel):
+    project_name: str
 
 
 class SessionBase(BaseModel):
     id: str
     user_id: str
+    project_name: str = "Enter your project name"
     created_at: datetime | None = None
     messages: list[ChatMessage] = Field(default_factory=list)
 
@@ -27,8 +30,6 @@ class SessionBase(BaseModel):
 class ChatResponse(BaseModel):
     user_message: ChatMessage
     reply_message: ChatMessage
-    reply: str
-    code: str
     simtalk_code: str | None = None
     simulation_data: SimulationData
     session: SessionBase

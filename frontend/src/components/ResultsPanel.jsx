@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, ExternalLink, Activity, Zap, Clock, Box as BoxIcon, TrendingUp, TrendingDown, Sun, Moon, HelpCircle, BarChart2 } from 'lucide-react';
+import { ExternalLink, Activity, Zap, Clock, Box as BoxIcon, TrendingUp, TrendingDown, Sun, Moon, HelpCircle, BarChart2 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import PlantFlowchart from './PlantFlowchart';
 import { plantModelApi } from '../api/plantModelApi';
@@ -25,7 +25,7 @@ const TABS = ['Overview', 'Model View'];
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ResultsPanel({ data, activeSession, messages = [], simtalkCode = '' }) {
+export default function ResultsPanel({ data, activeSession, activeSessionObj, activeSessionLabel, messages = [], simtalkCode = '', onUpdateProjectName }) {
   const [activeTab, setActiveTab] = useState('Overview');
   const { theme, toggleTheme } = useTheme();
 
@@ -33,6 +33,12 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
   const [plantModel, setPlantModel] = useState(null);
   const [plantModelLoading, setPlantModelLoading] = useState(false);
   const [plantModelError, setPlantModelError] = useState(null);
+  const [defaultSimTalk, setDefaultSimTalk] = useState('');
+
+  const [isEditingProjectName, setIsEditingProjectName] = useState(false);
+  const [projectNameDraft, setProjectNameDraft] = useState('');
+
+  const projectName = activeSessionObj?.project_name || '5 Station Assembly Line';
 
   useEffect(() => {
     setPlantModelLoading(true);
@@ -42,12 +48,17 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
       .then((model) => setPlantModel(model))
       .catch((err) => setPlantModelError(err.message || 'Failed to load plant model'))
       .finally(() => setPlantModelLoading(false));
+
+    plantModelApi
+      .getSimTalk()
+      .then((res) => setDefaultSimTalk(res.code))
+      .catch((err) => console.error("Failed to load default SimTalk", err));
   }, []);
 
   const stats = data || {};
   const hasExportData = Boolean(activeSession || data || messages.length);
   const placeholderSimtalk = 'No SimTalk code has been generated for this session yet.';
-  const visibleSimtalk = simtalkCode.trim() || placeholderSimtalk;
+  const visibleSimtalk = (simtalkCode || '').trim() || (defaultSimTalk || '').trim() || placeholderSimtalk;
 
   const throughputTimeline =
     Array.isArray(stats.throughput_timeline) && stats.throughput_timeline.length > 0
@@ -72,55 +83,92 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
   const kpis = [
     { label: 'Throughput', value: stats.throughput ?? 0, unit: 'units/hr', trend: '12.5%', up: true, icon: Activity, color: 'text-blue-500' },
     { label: 'Utilization', value: `${stats.utilization ?? 0}%`, unit: '', trend: '8.3%', up: true, icon: Activity, color: 'text-green-500' },
-    { label: 'Avg. Cycle Time', value: stats.cycleTime ?? 0, unit: 'sec', trend: '3.2%', up: false, icon: Clock, color: 'text-orange-500' },
+    { label: 'Avg. Cycle Time', value: stats.cycle_time ?? 0, unit: 'sec', trend: '3.2%', up: false, icon: Clock, color: 'text-orange-500' },
     { label: 'WIP', value: stats.wip ?? 0, unit: 'units', trend: '5.1%', up: true, icon: BoxIcon, color: 'text-sky-500' },
     { label: 'Energy Usage', value: stats.energy ?? 0, unit: 'kWh', trend: '2.7%', up: true, icon: Zap, color: 'text-yellow-500' },
   ];
 
-  const exportPayload = {
-    sessionId: activeSession,
-    exportedAt: new Date().toISOString(),
-    metrics: stats,
-    messages,
-  };
-
-  const handleDownloadJson = () => {
-    downloadFile(
-      `simulation-data-${activeSession || 'latest'}.json`,
-      `${JSON.stringify(exportPayload, null, 2)}\n`,
-      'application/json'
-    );
-  };
-
   const handleExportReport = () => {
     const report = [
-      'AI Harness Simulation Report',
-      `Session ID: ${activeSession || 'Not started'}`,
-      `Exported At: ${new Date().toLocaleString()}`,
+      '# AI HARNESS - SIMULATION REPORT',
+      '================================================================================',
+      `Session:      ${activeSessionLabel || 'N/A'}`,
+      `Exported At:  ${new Date().toLocaleString()}`,
+      `Project:      ${projectName}`,
+      '--------------------------------------------------------------------------------',
       '',
-      'KPIs',
-      `- Throughput: ${stats.throughput ?? 0} units/hr`,
-      `- Utilization: ${stats.utilization ?? 0}%`,
-      `- Avg. Cycle Time: ${stats.cycleTime ?? 0} sec`,
-      `- WIP: ${stats.wip ?? 0} units`,
-      `- Energy Usage: ${stats.energy ?? 0} kWh`,
+      '## 📊 Key Performance Indicators (KPIs)',
       '',
-      'Chat History',
+      '| Metric | Value | Unit | Description |',
+      '| :--- | :--- | :--- | :--- |',
+      `| **Throughput** | ${stats.throughput ?? 0} | units/hr | Total parts assembled per hour |`,
+      `| **Utilization** | ${stats.utilization ?? 0}% | | Average operating efficiency |`,
+      `| **Avg. Cycle Time** | ${stats.cycle_time ?? 0} | sec | Average cycle time per station |`,
+      `| **WIP** | ${stats.wip ?? 0} | units | Work-In-Progress items on the line |`,
+      `| **Energy Usage** | ${stats.energy ?? 0} | kWh | Cumulative electrical power consumed |`,
+      '',
+      '--------------------------------------------------------------------------------',
+      '',
+      '## 💬 Conversation History & Insights',
+      '',
       ...(messages.length
-        ? messages.map((message, index) => `${index + 1}. ${message.sender?.toUpperCase() || 'UNKNOWN'}: ${message.text || ''}`)
-        : ['No chat history saved for this session.']),
+        ? messages.map((message) => {
+            const sender = message.sender === 'user' ? '🧑‍💻 User' : '🤖 Assistant';
+            return `### **${sender}**\n${message.text || ''}\n`;
+          })
+        : ['_No chat history recorded for this session._']),
       '',
+      '================================================================================',
+      '© 2026 AI Harness. Confidential Industrial Simulation Report.',
     ].join('\n');
 
-    downloadFile(`simulation-report-${activeSession || 'latest'}.txt`, report, 'text/plain;charset=utf-8');
+    const filenameLabel = activeSessionLabel && activeSessionLabel !== 'None'
+      ? activeSessionLabel.toLowerCase().replace(/\s+/g, '-')
+      : 'latest';
+    downloadFile(`simulation-report-${filenameLabel}.md`, report, 'text/markdown;charset=utf-8');
+  };
+
+  const handleEditProjectName = () => {
+    setProjectNameDraft(projectName);
+    setIsEditingProjectName(true);
+  };
+
+  const handleSaveProjectName = () => {
+    setIsEditingProjectName(false);
+    if (projectNameDraft.trim() && projectNameDraft !== projectName) {
+      if (onUpdateProjectName && activeSession) {
+        onUpdateProjectName(activeSession, projectNameDraft.trim());
+      }
+    }
   };
 
   return (
-    <div className="p-6 h-full flex flex-col bg-white dark:bg-[#0b0c10] transition-colors duration-300">
+    <div className="p-6 h-full flex flex-col bg-gray-50 dark:bg-[#0b0c10] transition-colors duration-300">
       {/* Top bar */}
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-4 text-gray-500 dark:text-gray-400">
-          <span className="text-sm">Project: <strong className="text-gray-900 dark:text-white font-medium">5 Station Assembly Line ▾</strong></span>
+          <span className="text-sm flex items-center gap-2">
+            Project: 
+            {isEditingProjectName ? (
+              <input
+                type="text"
+                autoFocus
+                value={projectNameDraft}
+                onChange={(e) => setProjectNameDraft(e.target.value)}
+                onBlur={handleSaveProjectName}
+                onKeyDown={(e) => e.key === 'Enter' && handleSaveProjectName()}
+                className="bg-white dark:bg-[#1a1d27] border border-sky-500 rounded px-2 py-0.5 text-gray-900 dark:text-white font-medium outline-none w-48 text-sm"
+              />
+            ) : (
+              <strong 
+                className="text-gray-900 dark:text-white font-medium cursor-pointer hover:text-sky-600 dark:hover:text-sky-400 flex items-center gap-1"
+                onClick={handleEditProjectName}
+                title="Click to edit project name"
+              >
+                {projectName} ▾
+              </strong>
+            )}
+          </span>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -130,9 +178,6 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          <HelpCircle size={18} className="text-gray-500 dark:text-gray-400" />
-          <div className="w-8 h-8 rounded-full bg-sky-600 flex items-center justify-center text-xs text-white font-bold">TG</div>
-          <span className="text-sm text-gray-600 dark:text-gray-300">Team 6 ▾</span>
         </div>
       </div>
 
@@ -148,13 +193,6 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
           </div>
         </div>
         <div className="flex gap-3">
-          <button
-            onClick={handleDownloadJson}
-            disabled={!hasExportData}
-            className="flex items-center gap-2 px-4 py-2.5 bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-[#1a1d27] dark:border-[#1f2937] dark:text-white rounded-xl text-sm transition-all disabled:opacity-50 cursor-pointer shadow-sm"
-          >
-            <Download size={14} /> Download
-          </button>
           <button
             onClick={handleExportReport}
             disabled={!hasExportData}
@@ -189,14 +227,10 @@ export default function ResultsPanel({ data, activeSession, messages = [], simta
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-gray-900 dark:text-white font-bold text-sm">SimTalk Code</h3>
-                <p className="text-[11px] text-slate-500 dark:text-gray-400 mt-0.5">Backend-generated SimTalk will appear here once it is available.</p>
               </div>
-              <span className="rounded-full bg-slate-100 border border-slate-200 text-slate-600 dark:bg-[#202431] dark:border-[#2b3140] dark:text-gray-400 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.2em]">
-                Backend
-              </span>
             </div>
-            {/* Always dark themed code block for developer aesthetic */}
-            <pre className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs leading-6 text-slate-200 transition-colors duration-300 font-mono shadow-inner shadow-black/40">
+            {/* Theme-responsive code block */}
+            <pre className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 transition-colors duration-300 font-mono shadow-inner shadow-slate-200/50 dark:shadow-black/40">
               <code>{visibleSimtalk}</code>
             </pre>
           </div>

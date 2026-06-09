@@ -567,13 +567,7 @@ export default function PlantFlowchart({ plantModel }) {
           >+</button>
         </div>
 
-        <span style={{
-          fontSize: 10, color: '#8b5cf6', background: theme === 'dark' ? '#1e1233' : '#f3e8ff',
-          border: theme === 'dark' ? '1px solid #4c1d95' : '1px solid #c084fc', borderRadius: 6, padding: '2px 8px',
-          letterSpacing: '0.1em', textTransform: 'uppercase',
-        }}>
-          Live Preview
-        </span>
+
       </div>
 
       {/* SVG Canvas
@@ -626,8 +620,8 @@ export default function PlantFlowchart({ plantModel }) {
                     key={`${row}-${col}`}
                     cx={col * 24 + 12}
                     cy={row * 24 + 12}
-                    r={0.8}
-                    fill={theme === 'dark' ? '#1f2937' : '#e5e7eb'}
+                    r={1.5}
+                    fill={theme === 'dark' ? '#374151' : '#d1d5db'}
                   />
                 ))
               )}

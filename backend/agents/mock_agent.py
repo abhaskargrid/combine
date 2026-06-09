@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 
+from backend.agents.agents import SIMTALK_CODE
 from backend.schemas.simulation import SimulationData
 
 
@@ -22,11 +23,7 @@ def run_simulation_agent(user_text: str, user_id: str, session_id: str) -> Agent
 
     return AgentSimulationResult(
         reply="Agent-generated simulation response.",
-        simtalk_code="""is
-do
-    local stn : object;
-    stn := root.MaterialFlow.Station.createObject(.Models.Model, 200, 200, "AgentGeneratedStation");
-end;""",
+        simtalk_code=SIMTALK_CODE,
         simulation_data=SimulationData(
             throughput=throughput,
             utilization=utilization,

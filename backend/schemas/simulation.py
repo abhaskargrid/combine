@@ -15,7 +15,7 @@ class ResourceUtilizationPoint(BaseModel):
 class SimulationData(BaseModel):
     throughput: float
     utilization: float
-    cycle_time: float = Field(alias="cycleTime", serialization_alias="cycleTime")
+    cycle_time: float
     wip: float
     energy: float
     throughput_timeline: list[ThroughputPoint] = Field(default_factory=list)

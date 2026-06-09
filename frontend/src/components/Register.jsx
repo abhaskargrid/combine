@@ -7,24 +7,17 @@ export default function Register({ onRegister, isSlidingPanel = false }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   const handleRegister = async (e) => {
     e.preventDefault();
     setError('');
-    setNotice('');
 
     try {
       const data = await authApi.signup(email, password);
 
       if (data.session) {
-        onRegister(data.user);
-        return;
+        onRegister(data);  // pass full response so App.jsx can extract access_token
       }
-
-      setNotice(
-        'Account created, but email confirmation is required before login. Check your inbox, or disable Confirm email in Supabase while developing locally.'
-      );
     } catch (err) {
       if (err.message.toLowerCase().includes('rate limit')) {
         setError(
@@ -96,12 +89,6 @@ export default function Register({ onRegister, isSlidingPanel = false }) {
         {error && (
           <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-xs text-rose-600 dark:text-rose-200">
             {error}
-          </div>
-        )}
-
-        {notice && (
-          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-100">
-            {notice}
           </div>
         )}
 

@@ -81,3 +81,17 @@ PLANT_MODEL = {
         # {"from": "New_Buffer_Station_2_Station_3", "to": "Station_3", "type": "CONNECTED_TO"}
     ]
 }
+
+SIMTALK_CODE = """// Auto-generated SimTalk snippet
+param event: string
+is
+    station: object;
+do
+     "Event triggered: ", event;
+    for station in root.Objects loop
+        if station.internalClassName = "Station" then
+            print "Station_name: ", station.Name;
+        end;
+    next;
+end;
+"""

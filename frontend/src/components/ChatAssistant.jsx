@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, Bot, User, RefreshCw, Activity, PanelLeftClose, PanelLeftOpen, Sun, Moon, Plus, Mic, Wrench, Code, Eye, Zap, Bug, BookOpen } from 'lucide-react';
+import { Send, Cpu, User, RefreshCw, Activity, PanelLeftClose, PanelLeftOpen, Sun, Moon, Plus, Mic, Wrench, Code, Eye, Zap, Bug, BookOpen } from 'lucide-react';
 import { getSuggestionTone } from '../constants/autosuggestions';
 import { useAutosuggestions } from '../hooks/useAutosuggestions';
 import { useTheme } from '../context/ThemeContext';
@@ -25,8 +25,9 @@ export default function ChatAssistant({
   onToggleSidebar,
 }) {
   const [input, setInput] = useState('');
+  const [selectedAgent, setSelectedAgent] = useState(null);
   const [isSuggestionOpen, setIsSuggestionOpen] = useState(false);
-  const [highlightedSuggestionIndex, setHighlightedSuggestionIndex] = useState(0);
+  const [highlightedSuggestionIndex, setHighlightedSuggestionIndex] = useState(-1);
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
   const { suggestions, hasSuggestions } = useAutosuggestions(input);
   const { theme, toggleTheme } = useTheme();
@@ -39,7 +40,7 @@ export default function ChatAssistant({
   }, [messages, isTyping]);
 
   useEffect(() => {
-    setHighlightedSuggestionIndex(0);
+    setHighlightedSuggestionIndex(-1);
     setIsSuggestionOpen(Boolean(input.trim()));
   }, [input]);
 
@@ -71,8 +72,10 @@ export default function ChatAssistant({
 
   const handleSend = () => {
     if (!input.trim()) return;
-    onSendMessage(input);
+    const finalMessage = selectedAgent ? `${selectedAgent.name}: ${input}` : input;
+    onSendMessage(finalMessage);
     setInput('');
+    setSelectedAgent(null);
     setIsSuggestionOpen(false);
   };
 
@@ -88,12 +91,12 @@ export default function ChatAssistant({
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setHighlightedSuggestionIndex((c) => (c - 1 + suggestions.length) % suggestions.length);
+      setHighlightedSuggestionIndex((c) => (c <= 0 ? suggestions.length - 1 : c - 1));
       return;
     }
     if (e.key === 'Tab') {
       e.preventDefault();
-      acceptSuggestion(suggestions[highlightedSuggestionIndex] ?? suggestions[0]);
+      acceptSuggestion(suggestions[highlightedSuggestionIndex >= 0 ? highlightedSuggestionIndex : 0]);
       return;
     }
     if (e.key === 'Escape') {
@@ -103,7 +106,11 @@ export default function ChatAssistant({
     }
     if (e.key === 'Enter') {
       e.preventDefault();
-      acceptSuggestion(suggestions[highlightedSuggestionIndex] ?? suggestions[0]);
+      if (highlightedSuggestionIndex >= 0) {
+        acceptSuggestion(suggestions[highlightedSuggestionIndex]);
+      } else {
+        handleSend();
+      }
     }
   };
 
@@ -149,19 +156,23 @@ export default function ChatAssistant({
           onFocus={() => setIsSuggestionOpen(Boolean(input.trim()))}
           onBlur={() => setIsSuggestionOpen(false)}
           disabled={!activeSession || isTyping}
-          placeholder={isCentered ? "Ask anything" : "Type a message or start with an action like add, connect, analyze…"}
-          className="w-full bg-gray-50 text-gray-900 border border-gray-200 rounded-full pl-12 pr-24 py-3.5 text-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 focus:bg-white dark:bg-[#1a1d27] dark:text-white dark:border-[#1f2937] dark:focus:bg-transparent disabled:opacity-50 transition-all duration-200"
+          placeholder={isCentered ? "How can I help you with your simulation?" : (selectedAgent ? `Message ${selectedAgent.name}...` : "Message AI Harness...")}
+          className={`w-full bg-gray-50 text-gray-900 border border-gray-200 rounded-full pl-12 py-3.5 text-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/10 focus:bg-white dark:bg-[#1a1d27] dark:text-white dark:border-[#1f2937] dark:focus:bg-transparent disabled:opacity-50 transition-all duration-200 ${selectedAgent ? 'pr-48' : 'pr-16'}`}
         />
 
         {/* Icons on the right side */}
         <div className="absolute right-2.5 flex items-center gap-1.5">
-          <button
-            type="button"
-            className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer flex items-center justify-center transition-colors duration-200"
-            title="Voice input"
-          >
-            <Mic size={16} />
-          </button>
+          {selectedAgent && (
+            <button
+              type="button"
+              onClick={() => setSelectedAgent(null)}
+              className={`px-3 py-1.5 flex items-center gap-1.5 rounded-full bg-gray-100/80 dark:bg-[#1f2937]/50 hover:bg-gray-200 dark:hover:bg-[#222634] ${selectedAgent.color} cursor-pointer transition-colors border border-gray-200/50 dark:border-gray-700/50`}
+              title={`Using ${selectedAgent.name}. Click to clear.`}
+            >
+              <selectedAgent.icon size={14} />
+              <span className="text-xs font-semibold whitespace-nowrap">{selectedAgent.name}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -186,7 +197,7 @@ export default function ChatAssistant({
                   key={agent.name}
                   type="button"
                   onClick={() => {
-                    setInput(`${agent.name}: `);
+                    setSelectedAgent(agent);
                     setIsPlusMenuOpen(false);
                   }}
                   className="w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/5 dark:hover:text-white transition duration-150 cursor-pointer"
@@ -252,7 +263,7 @@ export default function ChatAssistant({
             {showSidebar ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
           </button>
           <div className="bg-gray-50 p-2 rounded-lg border border-gray-200 dark:bg-[#1a1d27] dark:border-[#1f2937]">
-            <Bot size={20} className="text-sky-500" />
+            <Cpu size={20} className="text-sky-500" />
           </div>
           <div>
             <h2 className="text-gray-900 dark:text-white font-semibold text-sm">AI Chat Assistant</h2>
@@ -267,9 +278,6 @@ export default function ChatAssistant({
             title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           >
             {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-          </button>
-          <button className="p-1.5 hover:text-gray-900 dark:hover:text-white transition-colors cursor-pointer" title="Refresh session">
-            <RefreshCw size={14} />
           </button>
           <button
             onClick={onToggleResults}
@@ -314,8 +322,12 @@ export default function ChatAssistant({
                   return (
                     <button
                       key={agent.name}
-                      onClick={() => setInput(`${agent.name}: `)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-full border border-gray-200 dark:border-[#1f2937] bg-gray-50 hover:bg-gray-100 dark:bg-[#1a1d27] dark:hover:bg-[#222634] text-xs text-gray-700 dark:text-gray-300 transition-all cursor-pointer font-medium"
+                      onClick={() => setSelectedAgent(agent)}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-full border border-gray-200 dark:border-[#1f2937] bg-gray-50 hover:bg-gray-100 dark:bg-[#1a1d27] dark:hover:bg-[#222634] text-xs transition-all cursor-pointer font-medium ${
+                        selectedAgent?.name === agent.name 
+                          ? 'border-sky-500/30 bg-sky-50/50 dark:border-sky-500/30 dark:bg-sky-900/20 text-sky-700 dark:text-sky-300 shadow-sm shadow-sky-500/10' 
+                          : 'text-gray-700 dark:text-gray-300'
+                      }`}
                     >
                       <AgentIcon size={14} className={agent.color} />
                       <span>{agent.name}</span>
@@ -342,7 +354,7 @@ export default function ChatAssistant({
                         : 'bg-gray-200 dark:bg-[#1f2937] text-gray-500 dark:text-gray-400'
                         }`}
                     >
-                      {isUser ? <User size={11} /> : <Bot size={11} />}
+                      {isUser ? <User size={11} /> : <Cpu size={11} />}
                     </div>
                     <span className={`text-[11px] font-semibold ${isUser ? 'text-sky-600 dark:text-sky-400' : 'text-gray-500 dark:text-gray-400'}`}>
                       {isUser ? 'You' : 'AI Harness'}
@@ -367,7 +379,7 @@ export default function ChatAssistant({
               <div className="flex flex-col items-start gap-1">
                 <div className="flex items-center gap-1.5">
                   <div className="w-5 h-5 rounded-full flex items-center justify-center bg-gray-200 dark:bg-[#1f2937] text-gray-500 dark:text-gray-400">
-                    <Bot size={11} />
+                    <Cpu size={11} />
                   </div>
                   <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">AI Harness</span>
                 </div>

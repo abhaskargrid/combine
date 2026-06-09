@@ -4,13 +4,14 @@ import ResultsPanel from '../components/ResultsPanel';
 import Sidebar from '../components/Sidebar';
 import { sessionApi } from '../api/sessionApi';
 
-export default function Dashboard({ user }) {
+export default function Dashboard({ user, onLogout }) {
   const [activeSession, setActiveSession] = useState(null);
   const [messages, setMessages] = useState([]);
   const [simulationData, setSimulationData] = useState(null);
   const [simtalkCode, setSimtalkCode] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [sessions, setSessions] = useState([]);
+  const [isLoadingSessions, setIsLoadingSessions] = useState(true);
   const [error, setError] = useState('');
   const [showResults, setShowResults] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(256);
@@ -68,13 +69,16 @@ export default function Dashboard({ user }) {
 
     const loadSessions = async () => {
       try {
-        const data = await sessionApi.getUserSessions(user.id);
+        setIsLoadingSessions(true);
+        const data = await sessionApi.getUserSessions();
         setSessions(data);
         setActiveSession((current) => current || data[0]?.id || null);
         setError('');
       } catch (err) {
         setSessions([]);
         setError(err.message);
+      } finally {
+        setIsLoadingSessions(false);
       }
     };
 
@@ -85,6 +89,10 @@ export default function Dashboard({ user }) {
     if (!activeSession) {
       setMessages([]);
       setSimtalkCode('');
+      return;
+    }
+
+    if (activeSession === 'new') {
       return;
     }
 
@@ -105,25 +113,29 @@ export default function Dashboard({ user }) {
     loadSessionHistory();
   }, [activeSession]);
 
-  const handleNewSession = async () => {
-    try {
-      const newSession = await sessionApi.createSession(user.id);
-      setActiveSession(newSession.id);
-      setMessages([]);
-      setSimulationData(null);
-      setSimtalkCode('');
-      setError('');
-
-      const data = await sessionApi.getUserSessions(user.id);
-      setSessions(data);
-    } catch (err) {
-      console.error('Failed to start session', err);
-      setError(err.message);
-    }
+  const handleNewSession = () => {
+    if (activeSession === 'new') return;
+    const tempSession = { id: 'new', created_at: new Date().toISOString(), project_name: 'Enter your project name' };
+    setSessions((prev) => [tempSession, ...prev.filter(s => s.id !== 'new')]);
+    setActiveSession('new');
+    setMessages([]);
+    setSimulationData(null);
+    setSimtalkCode('');
+    setError('');
   };
 
   const handleClearChat = async () => {
     if (!activeSession) return;
+
+    if (activeSession === 'new') {
+      setSessions((prev) => prev.filter(s => s.id !== 'new'));
+      const activeRest = sessions.find(s => s.id !== 'new');
+      setActiveSession(activeRest ? activeRest.id : null);
+      setMessages([]);
+      setSimulationData(null);
+      setSimtalkCode('');
+      return;
+    }
 
     try {
       await sessionApi.deleteSession(activeSession);
@@ -132,7 +144,7 @@ export default function Dashboard({ user }) {
       setSimtalkCode('');
       setError('');
 
-      const data = await sessionApi.getUserSessions(user.id);
+      const data = await sessionApi.getUserSessions();
       setSessions(data);
       setActiveSession(data[0]?.id || null);
     } catch (err) {
@@ -141,8 +153,41 @@ export default function Dashboard({ user }) {
     }
   };
 
+  const handleSelectSession = (id) => {
+    if (id !== 'new') {
+      setSessions((prev) => prev.filter(s => s.id !== 'new'));
+    }
+    setActiveSession(id);
+  };
+
+  const handleUpdateProjectName = async (sessionId, newName) => {
+    if (sessionId === 'new') {
+      setSessions((prev) =>
+        prev.map((s) => (s.id === 'new' ? { ...s, project_name: newName } : s))
+      );
+      return;
+    }
+
+    try {
+      await sessionApi.updateSession(sessionId, newName);
+      setSessions((prev) =>
+        prev.map((s) => (s.id === sessionId ? { ...s, project_name: newName } : s))
+      );
+    } catch (err) {
+      console.error('Failed to update project name', err);
+      setError(err.message);
+    }
+  };
+
   const handleSendMessage = async (text) => {
     if (!activeSession || !text.trim()) return;
+
+    let targetSessionId = activeSession;
+    const isNewSession = activeSession === 'new';
+
+    // Remember custom name if any
+    const newSessionObj = sessions.find(s => s.id === 'new');
+    const customProjectName = newSessionObj?.project_name;
 
     const userMsg = { sender: 'user', text };
     setMessages((prev) => [...prev, userMsg]);
@@ -150,10 +195,24 @@ export default function Dashboard({ user }) {
     setError('');
 
     try {
-      const response = await sessionApi.sendMessage(activeSession, user.id, text);
+      if (isNewSession) {
+        const newSession = await sessionApi.createSession();
+        targetSessionId = newSession.id;
+        if (customProjectName && customProjectName !== 'Enter your project name') {
+          await sessionApi.updateSession(targetSessionId, customProjectName);
+        }
+      }
+
+      const response = await sessionApi.sendMessage(targetSessionId, text);
       setMessages(response.session?.messages || []);
       setSimulationData(response.simulation_data || null);
-      setSimtalkCode(response.simtalk_code || response.code || '');
+      setSimtalkCode(response.simtalk_code || '');
+
+      if (isNewSession) {
+        setActiveSession(targetSessionId);
+        const data = await sessionApi.getUserSessions();
+        setSessions(data);
+      }
     } catch (err) {
       console.error('Failed to send message', err);
       setMessages((prev) => prev.slice(0, -1));
@@ -162,6 +221,10 @@ export default function Dashboard({ user }) {
       setIsTyping(false);
     }
   };
+
+  const activeSessionIndex = sessions.findIndex((s) => s.id === activeSession);
+  const activeSessionLabel = activeSessionIndex !== -1 ? `Session ${sessions.length - activeSessionIndex}` : 'None';
+  const activeSessionObj = sessions.find((s) => s.id === activeSession) || null;
 
   const transitionClass = (isResizingSidebar || isResizingChat) ? '' : 'transition-all duration-500 ease-in-out';
 
@@ -173,10 +236,13 @@ export default function Dashboard({ user }) {
       >
         <Sidebar
           activeSession={activeSession}
+          activeSessionLabel={activeSessionLabel}
           onNewSession={handleNewSession}
           onClearChat={handleClearChat}
           sessions={sessions}
-          onSelectSession={setActiveSession}
+          isLoadingSessions={isLoadingSessions}
+          onSelectSession={handleSelectSession}
+          onLogout={onLogout}
         />
       </div>
 
@@ -232,7 +298,7 @@ export default function Dashboard({ user }) {
       )}
 
       <div
-        className={`overflow-hidden bg-white dark:bg-[#0b0c10] ${transitionClass}`}
+        className={`overflow-hidden bg-gray-50 dark:bg-[#0b0c10] ${transitionClass}`}
         style={{
           width: showResults ? (showSidebar ? `calc(100% - ${sidebarWidth}px - ${chatWidth}px)` : `calc(100% - ${chatWidth}px)`) : '0px',
           opacity: showResults ? 1 : 0,
@@ -243,8 +309,11 @@ export default function Dashboard({ user }) {
           <ResultsPanel
             data={simulationData}
             activeSession={activeSession}
+            activeSessionObj={activeSessionObj}
+            activeSessionLabel={activeSessionLabel}
             messages={messages}
             simtalkCode={simtalkCode}
+            onUpdateProjectName={handleUpdateProjectName}
           />
         </div>
       </div>

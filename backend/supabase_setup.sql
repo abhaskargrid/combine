@@ -9,8 +9,12 @@ create table if not exists public.profiles (
 create table if not exists public.sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
+  project_name text not null default 'Enter your project name',
   created_at timestamptz not null default now()
 );
+
+alter table public.sessions
+  add column if not exists project_name text not null default 'Enter your project name';
 
 alter table public.chat_history
   add column if not exists session_id uuid references public.sessions(id) on delete cascade;
@@ -96,6 +100,14 @@ create policy "Users can delete own sessions"
   for delete
   to authenticated
   using (auth.uid() = user_id);
+
+drop policy if exists "Users can update own sessions" on public.sessions;
+create policy "Users can update own sessions"
+  on public.sessions
+  for update
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
 
 drop policy if exists "Users can view own chat history" on public.chat_history;
 create policy "Users can view own chat history"

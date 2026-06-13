@@ -22,12 +22,10 @@ export async function request(path, options = {}) {
     ...options,
   });
 
-  // Token is missing or expired — clear auth state and send user to login.
+  // Token is missing or expired — dispatch an unauthorized event for AuthContext to reactively logout.
   if (response.status === 401) {
-    localStorage.removeItem('user');
-    localStorage.removeItem('access_token');
-    window.location.href = '/';
-    return;
+    window.dispatchEvent(new Event('auth:unauthorized'));
+    throw new Error('Unauthorized');
   }
 
   const data = await response.json().catch(() => ({}));

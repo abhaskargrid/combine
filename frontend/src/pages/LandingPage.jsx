@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
@@ -19,48 +19,246 @@ import {
   Hexagon
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function LandingPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'code' | 'debug' | 'optimize'
   const [displayedTab, setDisplayedTab] = useState('chat');
-  const [tabExiting, setTabExiting] = useState(false);
   const { theme, toggleTheme } = useTheme();
+
+  const containerRef = useRef(null);
+  const canvasRef = useRef(null);
 
   const switchTab = (tab) => {
     if (tab === activeTab) return;
-    setTabExiting(true);
-    setTimeout(() => {
-      setDisplayedTab(tab);
-      setActiveTab(tab);
-      setTabExiting(false);
-    }, 220);
+    
+    // GSAP Tab Exit Animation
+    gsap.to('.tab-content-panel', {
+      opacity: 0,
+      scale: 0.96,
+      y: -10,
+      duration: 0.2,
+      onComplete: () => {
+        setDisplayedTab(tab);
+        setActiveTab(tab);
+        // GSAP Tab Entrance Animation
+        gsap.fromTo('.tab-content-panel', 
+          { opacity: 0, scale: 0.96, y: 15 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: 'back.out(1.1)' }
+        );
+      }
+    });
   };
 
+  // Node Canvas Background Animation
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-revealed');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        threshold: 0.05,
-        rootMargin: '0px 0px -50px 0px',
-      }
-    );
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    const elements = document.querySelectorAll('.reveal-on-scroll');
-    elements.forEach((el) => observer.observe(el));
+    const ctx = canvas.getContext('2d');
+    let animationFrameId;
+    let width = canvas.width = canvas.parentElement.clientWidth;
+    let height = canvas.height = canvas.parentElement.clientHeight;
+
+    const handleResize = () => {
+      if (!canvas) return;
+      width = canvas.width = canvas.parentElement.clientWidth;
+      height = canvas.height = canvas.parentElement.clientHeight;
+    };
+    window.addEventListener('resize', handleResize);
+
+    // Node particles representing production units/buffer status
+    const nodes = [];
+    const nodeCount = 38;
+    const speedMultiplier = 0.6;
+    
+    const colors = theme === 'dark' 
+      ? ['#38bdf8', '#06b6d4', '#60a5fa', '#1e293b'] 
+      : ['#0284c7', '#0891b2', '#2563eb', '#cbd5e1'];
+
+    for (let i = 0; i < nodeCount; i++) {
+      nodes.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * speedMultiplier,
+        vy: (Math.random() - 0.5) * speedMultiplier,
+        radius: Math.random() * 4.5 + 1.5,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+
+    let mouse = { x: null, y: null };
+    const handleMouseMove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    };
+    const handleMouseLeave = () => {
+      mouse.x = null;
+      mouse.y = null;
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseleave', handleMouseLeave);
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      // Render connection paths (simulation channels)
+      ctx.lineWidth = 0.65;
+      for (let i = 0; i < nodeCount; i++) {
+        for (let j = i + 1; j < nodeCount; j++) {
+          const dx = nodes[i].x - nodes[j].x;
+          const dy = nodes[i].y - nodes[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          if (dist < 130) {
+            const opacity = (1 - dist / 130) * (theme === 'dark' ? 0.14 : 0.18);
+            ctx.strokeStyle = theme === 'dark'
+              ? `rgba(56, 189, 248, ${opacity})`
+              : `rgba(2, 132, 199, ${opacity})`;
+            ctx.beginPath();
+            ctx.moveTo(nodes[i].x, nodes[i].y);
+            ctx.lineTo(nodes[j].x, nodes[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Render nodes
+      for (let i = 0; i < nodeCount; i++) {
+        const node = nodes[i];
+        node.x += node.vx;
+        node.y += node.vy;
+
+        // Bounce borders
+        if (node.x < 0 || node.x > width) node.vx *= -1;
+        if (node.y < 0 || node.y > height) node.vy *= -1;
+
+        // Mouse interactive response
+        if (mouse.x !== null && mouse.y !== null) {
+          const dx = node.x - mouse.x;
+          const dy = node.y - mouse.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 100) {
+            const force = (100 - dist) / 100;
+            node.x += (dx / dist) * force * 1.8;
+            node.y += (dy / dist) * force * 1.8;
+          }
+        }
+
+        ctx.fillStyle = node.color;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      animationFrameId = requestAnimationFrame(draw);
+    };
+
+    draw();
 
     return () => {
-      elements.forEach((el) => observer.unobserve(el));
-      observer.disconnect();
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseleave', handleMouseLeave);
+      cancelAnimationFrame(animationFrameId);
     };
-  }, [activeTab]);
+  }, [theme]);
+
+  // GSAP Entrance and Scroll Trigger animations
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // 1. Entrance timeline
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      tl.fromTo('.sticky-header', 
+        { y: -60, opacity: 0 }, 
+        { y: 0, opacity: 1, duration: 0.8 }
+      );
+      
+      tl.fromTo('.hero-badge', 
+        { y: 25, opacity: 0 }, 
+        { y: 0, opacity: 1, duration: 0.6 },
+        '-=0.45'
+      );
+      
+      tl.fromTo('.hero-title', 
+        { y: 35, opacity: 0 }, 
+        { y: 0, opacity: 1, duration: 0.8 },
+        '-=0.5'
+      );
+      
+      tl.fromTo('.hero-desc', 
+        { y: 25, opacity: 0 }, 
+        { y: 0, opacity: 1, duration: 0.8 },
+        '-=0.6'
+      );
+      
+      tl.fromTo('.hero-ctas', 
+        { y: 20, opacity: 0 }, 
+        { y: 0, opacity: 1, duration: 0.6 },
+        '-=0.6'
+      );
+      
+      tl.fromTo('.hero-mockup', 
+        { y: 45, scale: 0.96, opacity: 0 }, 
+        { y: 0, scale: 1, opacity: 1, duration: 0.95, ease: 'back.out(1.15)' },
+        '-=0.7'
+      );
+
+      // 2. Micro-floating animation for Hero terminal mockup
+      gsap.fromTo('.hero-mockup',
+        { y: 0 },
+        {
+          y: -12,
+          duration: 3.2,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+          delay: 1
+        }
+      );
+
+      // 3. Scroll Trigger Reveals
+      const revealItems = [
+        { trigger: '#problem', elements: '.reveal-problem' },
+        { trigger: '#solution', elements: '.reveal-solution' },
+        { trigger: '#features', elements: '.reveal-features' },
+        { trigger: '#architecture', elements: '.reveal-architecture' },
+        { trigger: '#vision', elements: '.reveal-vision' },
+        { trigger: '.cta-card-trigger', elements: '.reveal-cta-card' }
+      ];
+
+      revealItems.forEach(({ trigger, elements }) => {
+        gsap.fromTo(elements,
+          { y: 45, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.95,
+            ease: 'power2.out',
+            stagger: 0.18,
+            scrollTrigger: {
+              trigger: trigger,
+              start: 'top 82%',
+              toggleActions: 'play none none none'
+            }
+          }
+        );
+      });
+
+    }, containerRef);
+
+    return () => {
+      ctx.revert();
+      ScrollTrigger.getAll().forEach(t => t.kill());
+    };
+  }, []);
 
   const handleSmoothScroll = (e, id) => {
     e.preventDefault();
@@ -71,16 +269,16 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 dark:bg-[#0b0c10] dark:text-gray-100 transition-colors duration-300 grid-pattern dark:dark-grid-pattern overflow-x-hidden selection:bg-sky-500/20">
+    <div ref={containerRef} className="min-h-screen bg-white text-gray-900 dark:bg-[#0b0c10] dark:text-gray-100 transition-colors duration-300 grid-pattern dark:dark-grid-pattern overflow-x-hidden selection:bg-sky-500/20">
 
       {/* ─── STICKY HEADER ─────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-50 w-full border-b border-gray-100 dark:border-[#1f2937]/50 bg-white/80 dark:bg-[#0b0c10]/80 backdrop-blur-md transition-colors">
+      <header className="sticky-header opacity-0 sticky top-0 z-50 w-full border-b border-gray-100 dark:border-[#1f2937]/50 bg-white/80 dark:bg-[#0b0c10]/80 backdrop-blur-md transition-colors">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="bg-sky-50 border border-sky-200 dark:bg-transparent dark:border-sky-500/30 p-1.5 rounded-lg flex items-center justify-center">
               <Hexagon size={18} className="text-sky-500 fill-sky-500/20 animate-spin-slow" />
             </div>
-            <span className="font-black tracking-wider text-sm lg:text-base bg-gradient-to-r from-sky-600 via-blue-500 to-cyan-500 dark:from-sky-400 dark:via-blue-400 dark:to-cyan-400 bg-clip-text text-transparent animate-gradient-text">AI HARNESS</span>
+            <span className="font-black tracking-wider text-sm lg:text-base bg-gradient-to-r from-sky-600 via-blue-500 to-cyan-500 dark:from-sky-400 dark:via-blue-400 dark:to-cyan-400 bg-clip-text text-transparent">AI HARNESS</span>
           </div>
 
           {/* Nav links */}
@@ -113,30 +311,35 @@ export default function LandingPage() {
 
       {/* ─── HERO SECTION ──────────────────────────────────────────────────── */}
       <section className="relative pt-16 pb-20 lg:pt-28 lg:pb-32 max-w-7xl mx-auto px-6">
-        {/* Glow nodes */}
-        <div className="absolute top-10 right-10 w-[400px] h-[400px] bg-sky-500/10 rounded-full blur-3xl pointer-events-none dark:bg-sky-600/5 animate-glow-slow"></div>
-        <div className="absolute top-40 left-10 w-[300px] h-[300px] bg-cyan-500/10 rounded-full blur-3xl pointer-events-none dark:bg-cyan-500/5 animate-glow-delayed"></div>
+        {/* Connection canvas background */}
+        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+          <canvas ref={canvasRef} className="w-full h-full opacity-60 dark:opacity-30" />
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        {/* Glow nodes */}
+        <div className="absolute top-10 right-10 w-[400px] h-[400px] bg-sky-500/10 rounded-full blur-3xl pointer-events-none dark:bg-sky-600/5"></div>
+        <div className="absolute top-40 left-10 w-[300px] h-[300px] bg-cyan-500/10 rounded-full blur-3xl pointer-events-none dark:bg-cyan-500/5"></div>
+
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
-            <div className="flex flex-wrap gap-2 items-center text-xs font-semibold tracking-widest uppercase text-sky-600 dark:text-sky-400 animate-fade-in-up opacity-0" style={{ animationDelay: '100ms' }}>
+            <div className="hero-badge opacity-0 flex flex-wrap gap-2 items-center text-xs font-semibold tracking-widest uppercase text-sky-600 dark:text-sky-400">
               <span>Spring 2026 Product Concept</span>
               <span className="text-gray-300 dark:text-gray-700">•</span>
               <span>Manufacturing AI Copilot</span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-gray-900 dark:text-white animate-fade-in-up opacity-0" style={{ animationDelay: '250ms' }}>
+            <h1 className="hero-title opacity-0 text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.08] text-gray-900 dark:text-white">
               Cursor is to VS Code as <br />
-              <span className="bg-gradient-to-r from-sky-600 via-blue-500 to-cyan-500 dark:from-sky-400 dark:via-blue-400 dark:to-cyan-400 bg-clip-text text-transparent animate-gradient-text">
+              <span className="bg-gradient-to-r from-sky-600 via-blue-500 to-cyan-500 dark:from-sky-400 dark:via-blue-400 dark:to-cyan-400 bg-clip-text text-transparent">
                 AI Harness
               </span> is to Plant Simulation
             </h1>
 
-            <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 leading-relaxed max-w-2xl animate-fade-in-up opacity-0" style={{ animationDelay: '400ms' }}>
+            <p className="hero-desc opacity-0 text-base sm:text-lg text-gray-600 dark:text-gray-300 leading-relaxed max-w-2xl">
               The intelligent copilot for Siemens Plant Simulation. Talk to your model, generate SimTalk, debug complex event deadlocks, and optimize production lines through conversation.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 pt-4 animate-fade-in-up opacity-0" style={{ animationDelay: '550ms' }}>
+            <div className="hero-ctas opacity-0 flex flex-col sm:flex-row gap-4 pt-4">
               <button
                 onClick={() => navigate('/auth')}
                 className="flex items-center justify-center gap-2 px-6 py-4 bg-sky-600 text-white font-bold rounded-2xl hover:bg-sky-700 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-sky-600/20 cursor-pointer"
@@ -153,34 +356,32 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative animate-fade-in-up opacity-0" style={{ animationDelay: '700ms' }}>
-            <div className="animate-float">
-              {/* Visual Glassmorphism Terminal Mockup */}
-              <div className="w-full rounded-2xl border border-gray-200 bg-white/70 shadow-2xl dark:border-[#1f2937] dark:bg-[#13151a]/80 backdrop-blur p-4 hover:scale-[1.02] hover:shadow-sky-500/10 dark:hover:shadow-sky-400/5 hover:border-sky-500/30 transition-all duration-500">
-                <div className="flex items-center justify-between border-b border-gray-100 dark:border-[#1f2937] pb-3 mb-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-red-500/80"></span>
-                    <span className="w-3 h-3 rounded-full bg-yellow-500/80"></span>
-                    <span className="w-3 h-3 rounded-full bg-green-500/80"></span>
-                  </div>
-                  <span className="text-[10px] uppercase font-mono tracking-widest text-gray-400 dark:text-gray-500 font-bold">AI Harness Session</span>
+          <div className="lg:col-span-5 relative hero-mockup opacity-0">
+            {/* Visual Glassmorphism Terminal Mockup */}
+            <div className="w-full rounded-2xl border border-gray-200 bg-white/70 shadow-2xl dark:border-[#1f2937] dark:bg-[#13151a]/80 backdrop-blur p-4 hover:scale-[1.02] hover:shadow-sky-500/10 dark:hover:shadow-sky-400/5 hover:border-sky-500/30 transition-all duration-500">
+              <div className="flex items-center justify-between border-b border-gray-100 dark:border-[#1f2937] pb-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-red-500/80"></span>
+                  <span className="w-3 h-3 rounded-full bg-yellow-500/80"></span>
+                  <span className="w-3 h-3 rounded-full bg-green-500/80"></span>
                 </div>
-                <div className="space-y-4 font-mono text-xs">
-                  <div className="flex gap-2">
-                    <span className="text-sky-600 dark:text-sky-400">EN:</span>
-                    <span className="text-gray-700 dark:text-gray-300">Build a 5-station assembly line with Weibull failures...</span>
-                  </div>
-                  <div className="border-l-2 border-sky-500/40 pl-3 py-1 space-y-2 text-gray-500 dark:text-gray-400">
-                    <p className="flex items-center gap-1.5"><Check size={10} className="text-green-500" /> Building 5 stations...</p>
-                    <p className="flex items-center gap-1.5"><Check size={10} className="text-green-500" /> Declaring failure values...</p>
-                    <p className="flex items-center gap-1.5"><Check size={10} className="text-green-500" /> Running 10 simulation sweeps...</p>
-                  </div>
-                  <div className="flex gap-2 bg-sky-50 dark:bg-sky-950/20 p-3 rounded-xl border border-sky-100 dark:border-sky-900/20">
-                    <span className="text-cyan-600 dark:text-cyan-400 font-bold">AI:</span>
-                    <span className="text-gray-800 dark:text-gray-300 text-[11px] leading-relaxed">
-                      Model constructed. 847 parts/day. Station_3 is the primary bottleneck at 91.4% utilization. WIP limit at Buffer_3 has been reached.
-                    </span>
-                  </div>
+                <span className="text-[10px] uppercase font-mono tracking-widest text-gray-400 dark:text-gray-505 font-bold">AI Harness Session</span>
+              </div>
+              <div className="space-y-4 font-mono text-xs">
+                <div className="flex gap-2">
+                  <span className="text-sky-600 dark:text-sky-400">EN:</span>
+                  <span className="text-gray-700 dark:text-gray-300">Build a 5-station assembly line with Weibull failures...</span>
+                </div>
+                <div className="border-l-2 border-sky-500/40 pl-3 py-1 space-y-2 text-gray-500 dark:text-gray-400">
+                  <p className="flex items-center gap-1.5"><Check size={10} className="text-green-500" /> Building 5 stations...</p>
+                  <p className="flex items-center gap-1.5"><Check size={10} className="text-green-500" /> Declaring failure values...</p>
+                  <p className="flex items-center gap-1.5"><Check size={10} className="text-green-500" /> Running 10 simulation sweeps...</p>
+                </div>
+                <div className="flex gap-2 bg-sky-50 dark:bg-sky-950/20 p-3 rounded-xl border border-sky-100 dark:border-sky-900/20">
+                  <span className="text-cyan-600 dark:text-cyan-400 font-bold">AI:</span>
+                  <span className="text-gray-800 dark:text-gray-300 text-[11px] leading-relaxed">
+                    Model constructed. 847 parts/day. Station_3 is the primary bottleneck at 91.4% utilization. WIP limit at Buffer_3 has been reached.
+                  </span>
                 </div>
               </div>
             </div>
@@ -191,7 +392,7 @@ export default function LandingPage() {
       {/* ─── THE PROBLEM SECTION ───────────────────────────────────────────── */}
       <section id="problem" className="py-20 border-t border-gray-100 dark:border-[#1f2937]/50 bg-gray-50/30 dark:bg-[#0d0f14]/30 transition-colors">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="max-w-3xl mb-16 reveal-on-scroll">
+          <div className="max-w-3xl mb-16 reveal-problem opacity-0">
             <h2 className="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400 mb-3">The Problem</h2>
             <h3 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900 dark:text-white">
               Plant Simulation Is Extremely Powerful. <br />
@@ -202,18 +403,18 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch reveal-on-scroll">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch reveal-problem opacity-0">
             <div className="border border-gray-200 dark:border-[#1f2937] bg-white dark:bg-[#13151a] rounded-3xl p-8 flex flex-col justify-between shadow-sm">
               <div className="space-y-4">
                 <span className="inline-block px-3 py-1 rounded-full bg-red-50 text-red-600 dark:bg-red-950/20 dark:text-red-400 text-xs font-semibold uppercase tracking-wider">
                   Without AI Harness
                 </span>
                 <h4 className="text-lg font-bold text-gray-900 dark:text-white">The Bottleneck is in the Modeling Process</h4>
-                <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+                <p className="text-sm text-gray-505 dark:text-gray-400 leading-relaxed">
                   Engineers spend days writing boilerplate Exit Control hooks, tracking down event sequence exceptions, configuring resource attributes, and fighting script syntax bugs instead of doing core systems engineering.
                 </p>
                 <div className="bg-gray-50 dark:bg-[#0b0c10] border border-gray-100 dark:border-[#1f2937] rounded-xl p-4 font-mono text-[11px] text-gray-500 dark:text-gray-400 space-y-2">
-                  <p className="text-red-500">⚠ ERROR: Entity blocked at Buffer_3 — infinite loop detected</p>
+                  <p className="text-red-500">&#9888; ERROR: Entity blocked at Buffer_3 — infinite loop detected</p>
                   <p>-- 3 hours debug time tracing Operator allocation states</p>
                   <p>-- 14 objects configured manually in dialog boxes</p>
                   <p className="text-gray-400">⏱ Result: 2-3 days elapsed before the first simulation run.</p>
@@ -245,7 +446,7 @@ export default function LandingPage() {
 
       {/* ─── INTRODUCING / THE ANALOGY SECTION ─────────────────────────────── */}
       <section id="solution" className="py-20 max-w-7xl mx-auto px-6">
-        <div className="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
+        <div className="text-center max-w-3xl mx-auto mb-16 reveal-solution opacity-0">
           <h2 className="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400 mb-3">Introducing AI Harness</h2>
           <h3 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900 dark:text-white">
             An AI Agent that Lives Inside Siemens Plant Simulation
@@ -255,7 +456,7 @@ export default function LandingPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 reveal-on-scroll">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 reveal-solution opacity-0">
           <div className="border border-gray-100 dark:border-[#1f2937] bg-white dark:bg-[#13151a] p-6 rounded-2xl flex items-start gap-4">
             <div className="bg-sky-100 dark:bg-sky-900/30 p-2.5 rounded-xl text-sky-600 dark:text-sky-400 flex-shrink-0">
               <Code size={20} />
@@ -295,7 +496,7 @@ export default function LandingPage() {
       {/* ─── INTERACTIVE FEATURES SECTION ─────────────────────────────────── */}
       <section id="features" className="py-20 border-t border-gray-100 dark:border-[#1f2937]/50 bg-gray-50/30 dark:bg-[#0d0f14]/30 transition-colors">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
+          <div className="text-center max-w-3xl mx-auto mb-16 reveal-features opacity-0">
             <h2 className="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400 mb-3">Interactive Concept Magazine</h2>
             <h3 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900 dark:text-white">
               Explore Core Capabilities
@@ -305,53 +506,32 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-2 mb-10 border-b border-gray-200 dark:border-[#1f2937] pb-4 reveal-on-scroll">
-            <button
-              onClick={() => switchTab('chat')}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer ${activeTab === 'chat'
-                  ? 'bg-sky-600 text-white shadow-lg shadow-sky-600/15'
-                  : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-[#13151a] dark:text-gray-400'
-                }`}
-            >
-              Conversational Chat
-            </button>
-            <button
-              onClick={() => switchTab('code')}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer ${activeTab === 'code'
-                  ? 'bg-sky-600 text-white shadow-lg shadow-sky-600/15'
-                  : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-[#13151a] dark:text-gray-400'
-                }`}
-            >
-              SimTalk Generation
-            </button>
-            <button
-              onClick={() => switchTab('debug')}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer ${activeTab === 'debug'
-                  ? 'bg-sky-600 text-white shadow-lg shadow-sky-600/15'
-                  : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-[#13151a] dark:text-gray-400'
-                }`}
-            >
-              Intelligent Debugger
-            </button>
-            <button
-              onClick={() => switchTab('optimize')}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer ${activeTab === 'optimize'
-                  ? 'bg-sky-600 text-white shadow-lg shadow-sky-600/15'
-                  : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-[#13151a] dark:text-gray-400'
-                }`}
-            >
-              Autonomous Optimizer
-            </button>
+          <div className="flex flex-wrap justify-center gap-2 mb-10 border-b border-gray-200 dark:border-[#1f2937] pb-4 reveal-features opacity-0">
+            {['chat', 'code', 'debug', 'optimize'].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => switchTab(tab)}
+                className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ease-out hover:scale-[1.02] active:scale-[0.98] cursor-pointer ${activeTab === tab
+                    ? 'bg-sky-600 text-white shadow-lg shadow-sky-600/15'
+                    : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-[#13151a] dark:text-gray-400'
+                  }`}
+              >
+                {tab === 'chat' && 'Conversational Chat'}
+                {tab === 'code' && 'SimTalk Generation'}
+                {tab === 'debug' && 'Intelligent Debugger'}
+                {tab === 'optimize' && 'Autonomous Optimizer'}
+              </button>
+            ))}
           </div>
 
-          <div className={`bg-white dark:bg-[#13151a] border border-gray-200 dark:border-[#1f2937] rounded-3xl p-6 sm:p-8 shadow-sm transition-all duration-300 reveal-on-scroll ${tabExiting ? 'animate-tab-slide-out' : 'animate-tab-slide'}`}>
+          <div className="tab-content-panel bg-white dark:bg-[#13151a] border border-gray-200 dark:border-[#1f2937] rounded-3xl p-6 sm:p-8 shadow-sm reveal-features opacity-0">
             {displayedTab === 'chat' && (
-              <div className="space-y-6 animate-tab-slide">
+              <div className="space-y-6">
                 <div className="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-[#1f2937]">
                   <Workflow className="text-sky-500" size={24} />
                   <div>
                     <h4 className="font-bold text-gray-900 dark:text-white text-lg">Natural Language Modeling</h4>
-                    <p className="text-xs text-gray-400 dark:text-gray-550">Conversational interface for material flow layout modifications</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500">Conversational interface for material flow layout modifications</p>
                   </div>
                 </div>
 
@@ -436,17 +616,17 @@ passTarget  := "Buffer_Out";`}
             )}
 
             {displayedTab === 'code' && (
-              <div className="space-y-6 animate-tab-slide">
+              <div className="space-y-6">
                 <div className="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-[#1f2937]">
                   <Code className="text-sky-500" size={24} />
                   <div>
                     <h4 className="font-bold text-gray-900 dark:text-white text-lg">SimTalk on Demand</h4>
-                    <p className="text-xs text-gray-400 dark:text-gray-505">Generates syntactically correct and contextually aware logic</p>
+                    <p className="text-xs text-gray-400 dark:text-gray-500">Generates syntactically correct and contextually aware logic</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 font-mono text-xs">
                   <div className="lg:col-span-4 space-y-4">
-                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+                    <p className="text-gray-600 dark:text-gray-400 leading-relaxed font-sans">
                       AI Harness translates requirements into SimTalk. It understands exit control parameters, attributes declarations, and object checks.
                     </p>
                     <div className="bg-gray-50 dark:bg-[#0b0c10] p-4 rounded-xl border border-gray-100 dark:border-[#1f2937] leading-relaxed">
@@ -455,7 +635,7 @@ passTarget  := "Buffer_Out";`}
                     </div>
                   </div>
                   <div className="lg:col-span-8 bg-gray-50 dark:bg-[#0b0c10] border border-gray-100 dark:border-[#1f2937] rounded-xl p-4 overflow-x-auto">
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500 block border-b border-gray-200 dark:border-[#1f2937] pb-1.5 mb-3 uppercase tracking-widest font-bold">Station_1.exitControl</span>
+                    <span className="text-[10px] text-gray-400 dark:text-gray-505 block border-b border-gray-200 dark:border-[#1f2937] pb-1.5 mb-3 uppercase tracking-widest font-bold">Station_1.exitControl</span>
                     <pre className="text-gray-800 dark:text-gray-300 leading-6">
                       {`param entity : Entity;
 
@@ -475,7 +655,7 @@ end;`}
             )}
 
             {displayedTab === 'debug' && (
-              <div className="space-y-6 animate-tab-slide">
+              <div className="space-y-6">
                 <div className="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-[#1f2937]">
                   <ShieldAlert className="text-sky-500" size={24} />
                   <div>
@@ -501,7 +681,7 @@ Operator_B → assigned to Station_2 (setup changeover)
 Station_2 → blocked (Buffer_3 full)
 Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
                       </div>
-                      <p className="text-xs leading-relaxed text-gray-700 dark:text-gray-300">
+                      <p className="text-xs leading-relaxed text-gray-700 dark:text-gray-300 font-sans">
                         <strong>Root Cause:</strong> Operator_B is shared between Station_2 and Station_4. When Station_2 occupies Operator_B during a changeover, Station_4 starves, causing Buffer_4 to fill up and Station_3 to block.
                       </p>
                       <div className="flex flex-wrap gap-2 text-[10px]">
@@ -515,7 +695,7 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
             )}
 
             {displayedTab === 'optimize' && (
-              <div className="space-y-6 animate-tab-slide">
+              <div className="space-y-6">
                 <div className="flex items-center gap-3 pb-4 border-b border-gray-100 dark:border-[#1f2937]">
                   <TrendingUp className="text-sky-500" size={24} />
                   <div>
@@ -550,19 +730,19 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
                               <td className="py-2 font-bold">Buffer Sizes</td>
                               <td className="py-2">[5, 5, 5]</td>
                               <td className="py-2">[8, 14, 6]</td>
-                              <td className="py-2 text-gray-500">Compensated Rework</td>
+                              <td className="py-2 text-gray-500 font-sans">Compensated Rework</td>
                             </tr>
                             <tr className="border-b border-gray-100 dark:border-[#1f2937]/50">
                               <td className="py-2 font-bold">AGV Count</td>
                               <td className="py-2">2</td>
                               <td className="py-2">4</td>
-                              <td className="py-2 text-gray-500">Minimized Waits</td>
+                              <td className="py-2 text-gray-500 font-sans">Minimized Waits</td>
                             </tr>
                             <tr className="border-b border-gray-100 dark:border-[#1f2937]/50">
                               <td className="py-2 font-bold">Operator Count</td>
                               <td className="py-2">4</td>
                               <td className="py-2">5</td>
-                              <td className="py-2 text-gray-500">+1 shared pool</td>
+                              <td className="py-2 text-gray-500 font-sans">+1 shared pool</td>
                             </tr>
                             <tr className="border-b border-gray-100 dark:border-[#1f2937]/50 text-green-600 dark:text-green-400 font-semibold bg-green-500/5">
                               <td className="py-2">Throughput</td>
@@ -590,7 +770,7 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
 
       {/* ─── MULTI-AGENT ARCHITECTURE SECTION ──────────────────────────────── */}
       <section id="architecture" className="py-20 max-w-7xl mx-auto px-6">
-        <div className="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
+        <div className="text-center max-w-3xl mx-auto mb-16 reveal-architecture opacity-0">
           <h2 className="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400 mb-3">System Architecture</h2>
           <h3 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900 dark:text-white">
             Specialized Sub-Agents for Plant Simulation Tasks
@@ -600,7 +780,7 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 reveal-on-scroll">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 reveal-architecture opacity-0">
           {[
             { icon: Workflow, title: "Builder Agent", desc: "Constructs object hierarchies, layouts, and station connectors based on layout rules." },
             { icon: Code, title: "Coder Agent", desc: "Generates high-quality, syntactically correct SimTalk controls, variables declarations, and loops." },
@@ -614,7 +794,7 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
                 <agent.icon size={20} />
               </div>
               <h4 className="font-bold text-gray-900 dark:text-white text-base mb-2">{agent.title}</h4>
-              <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">{agent.desc}</p>
+              <p className="text-xs text-gray-505 dark:text-gray-400 leading-relaxed">{agent.desc}</p>
             </div>
           ))}
         </div>
@@ -623,7 +803,7 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
       {/* ─── ROADMAP / FUTURE VISION SECTION ────────────────────────────────── */}
       <section id="vision" className="py-20 border-t border-gray-100 dark:border-[#1f2937]/50 bg-gray-50/30 dark:bg-[#0d0f14]/30 transition-colors">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="text-center max-w-3xl mx-auto mb-16 reveal-on-scroll">
+          <div className="text-center max-w-3xl mx-auto mb-16 reveal-vision opacity-0">
             <h2 className="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400 mb-3">Product Roadmap</h2>
             <h3 className="text-3xl sm:text-4xl font-black tracking-tight text-gray-900 dark:text-white">
               Where This Journey Goes Next
@@ -633,7 +813,7 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
             </p>
           </div>
 
-          <div className="relative border-l border-sky-500/30 pl-6 ml-4 space-y-12 reveal-on-scroll">
+          <div className="relative border-l border-sky-500/30 pl-6 ml-4 space-y-12 reveal-vision opacity-0">
             {[
               { phase: "Phase 1: Copilot (Current)", title: "Conversational Scripting", desc: "Chat-based SimTalk generation, boilerplate scaffolding, and active deadlock debugging. The engineer drives; the AI accelerates." },
               { phase: "Phase 2: Agent", title: "Autonomous Optimization Loops", desc: "Give the agent high-level KPIs and target boundaries. It writes, simulates, reads output, refactors, and reports configuration fronts without manual intervention." },
@@ -657,9 +837,9 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
       </section>
 
       {/* ─── FINAL CTA SECTION ─────────────────────────────────────────────── */}
-      <section className="py-20 max-w-5xl mx-auto px-6 text-center relative">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none dark:bg-sky-600/5 animate-glow-slow"></div>
-        <div className="bg-gradient-to-r from-sky-600 to-blue-600 dark:from-sky-900/40 dark:to-blue-950/40 border border-sky-100 dark:border-sky-900/30 p-10 sm:p-16 rounded-[40px] shadow-2xl relative z-10 overflow-hidden reveal-on-scroll">
+      <section className="cta-card-trigger py-20 max-w-5xl mx-auto px-6 text-center relative">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none dark:bg-sky-600/5"></div>
+        <div className="reveal-cta-card opacity-0 bg-gradient-to-r from-sky-600 to-blue-600 dark:from-sky-900/40 dark:to-blue-950/40 border border-sky-100 dark:border-sky-900/30 p-10 sm:p-16 rounded-[40px] shadow-2xl relative z-10 overflow-hidden">
           <h3 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-4">
             Stop Writing Boilerplate SimTalk. <br />
             Start Engineering.
@@ -686,7 +866,7 @@ Buffer_3  → full (Station_3 not pulling) ← CIRCULAR LOOP`}
       </section>
 
       {/* ─── FOOTER ────────────────────────────────────────────────────────── */}
-      <footer className="border-t border-gray-100 dark:border-[#1f2937]/50 py-10 text-center text-xs text-gray-400 dark:text-gray-600 transition-colors">
+      <footer className="border-t border-gray-100 dark:border-[#1f2937]/50 py-10 text-center text-xs text-gray-450 dark:text-gray-650 transition-colors">
         <p className="font-bold tracking-wide uppercase mb-2">AI Harness — Concept Magazine © 2026</p>
         <p>A Vision for AI-Assisted Manufacturing Simulation · Vol. 01 — Product Concept</p>
       </footer>

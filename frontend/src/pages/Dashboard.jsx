@@ -3,6 +3,7 @@ import ChatAssistant from '../components/ChatAssistant';
 import ResultsPanel from '../components/ResultsPanel';
 import Sidebar from '../components/Sidebar';
 import { sessionApi } from '../api/sessionApi';
+import { useResizableLayout } from '../hooks/useResizableLayout';
 
 export default function Dashboard({ user, onLogout }) {
   const [activeSession, setActiveSession] = useState(null);
@@ -13,56 +14,20 @@ export default function Dashboard({ user, onLogout }) {
   const [sessions, setSessions] = useState([]);
   const [isLoadingSessions, setIsLoadingSessions] = useState(true);
   const [error, setError] = useState('');
-  const [showResults, setShowResults] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(256);
-  const [chatWidth, setChatWidth] = useState(420);
-  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
-  const [isResizingChat, setIsResizingChat] = useState(false);
+  const [showResults, setShowResults] = useState(true);
   const [showSidebar, setShowSidebar] = useState(true);
 
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      if (isResizingSidebar) {
-        const newWidth = e.clientX;
-        const clampedWidth = Math.max(180, Math.min(450, newWidth));
-        setSidebarWidth(clampedWidth);
-      } else if (isResizingChat) {
-        const newChatWidth = e.clientX - (showSidebar ? sidebarWidth : 0);
-        const maxChatWidth = Math.max(300, window.innerWidth - (showSidebar ? sidebarWidth : 0) - 350);
-        const clampedChatWidth = Math.max(300, Math.min(maxChatWidth, Math.min(800, newChatWidth)));
-        setChatWidth(clampedChatWidth);
-      }
-    };
-
-    const handleMouseUp = () => {
-      setIsResizingSidebar(false);
-      setIsResizingChat(false);
-    };
-
-    if (isResizingSidebar || isResizingChat) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-    }
-
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isResizingSidebar, isResizingChat, sidebarWidth, showSidebar]);
-
-  useEffect(() => {
-    if (isResizingSidebar || isResizingChat) {
-      document.body.style.userSelect = 'none';
-      document.body.style.cursor = 'col-resize';
-    } else {
-      document.body.style.userSelect = 'auto';
-      document.body.style.cursor = 'auto';
-    }
-    return () => {
-      document.body.style.userSelect = 'auto';
-      document.body.style.cursor = 'auto';
-    };
-  }, [isResizingSidebar, isResizingChat]);
+  const {
+    sidebarWidth,
+    setSidebarWidth,
+    chatWidth,
+    setChatWidth,
+    isResizingSidebar,
+    setIsResizingSidebar,
+    isResizingChat,
+    setIsResizingChat,
+    isResizing,
+  } = useResizableLayout(showSidebar);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -179,7 +144,7 @@ export default function Dashboard({ user, onLogout }) {
     }
   };
 
-  const handleSendMessage = async (text) => {
+  const handleSendMessage = async (text, agent) => {
     if (!activeSession || !text.trim()) return;
 
     let targetSessionId = activeSession;
@@ -189,7 +154,7 @@ export default function Dashboard({ user, onLogout }) {
     const newSessionObj = sessions.find(s => s.id === 'new');
     const customProjectName = newSessionObj?.project_name;
 
-    const userMsg = { sender: 'user', text };
+    const userMsg = { sender: 'user', text: agent ? `[${agent}] ${text}` : text };
     setMessages((prev) => [...prev, userMsg]);
     setIsTyping(true);
     setError('');
@@ -203,7 +168,7 @@ export default function Dashboard({ user, onLogout }) {
         }
       }
 
-      const response = await sessionApi.sendMessage(targetSessionId, text);
+      const response = await sessionApi.sendMessage(targetSessionId, text, agent);
       setMessages(response.session?.messages || []);
       setSimulationData(response.simulation_data || null);
       setSimtalkCode(response.simtalk_code || '');
@@ -226,12 +191,16 @@ export default function Dashboard({ user, onLogout }) {
   const activeSessionLabel = activeSessionIndex !== -1 ? `Session ${sessions.length - activeSessionIndex}` : 'None';
   const activeSessionObj = sessions.find((s) => s.id === activeSession) || null;
 
-  const transitionClass = (isResizingSidebar || isResizingChat) ? '' : 'transition-all duration-500 ease-in-out';
+  const transitionClass = isResizing ? '' : 'transition-all duration-500 ease-in-out';
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-white text-gray-800 dark:bg-[#0b0c10] font-sans dark:text-gray-200 transition-colors duration-300">
+    <div className="relative flex h-screen w-full overflow-hidden bg-white text-gray-800 dark:bg-[#090d16] font-sans dark:text-gray-200 transition-colors duration-300 grid-pattern dark:dark-grid-pattern">
+      {/* Background ambient decorative blurs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[450px] h-[450px] bg-sky-500/10 rounded-full blur-[120px] pointer-events-none dark:bg-sky-500/5"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none dark:bg-blue-600/5"></div>
+
       <div
-        className={`z-10 flex-shrink-0 overflow-hidden bg-gray-50 dark:bg-[#0b0c10] ${transitionClass}`}
+        className={`z-10 flex-shrink-0 overflow-hidden bg-gray-50/50 backdrop-blur-xl dark:bg-[#0b0c10]/40 ${transitionClass}`}
         style={{ width: showSidebar ? sidebarWidth : 0 }}
       >
         <Sidebar
@@ -254,7 +223,7 @@ export default function Dashboard({ user, onLogout }) {
             setIsResizingSidebar(true);
           }}
           onDoubleClick={() => setSidebarWidth(256)}
-          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${isResizingSidebar ? 'bg-sky-500' : 'bg-gray-200 hover:bg-sky-500 dark:bg-[#1f2937] dark:hover:bg-sky-500'
+          className={`z-20 w-[1.5px] cursor-col-resize transition-all duration-200 relative flex-shrink-0 ${isResizingSidebar ? 'bg-sky-500 shadow-[0_0_12px_rgba(14,165,233,0.8)]' : 'bg-slate-200/50 hover:bg-sky-400 dark:bg-gray-800/40 dark:hover:bg-sky-500'
             }`}
           title="Drag to resize, double-click to reset"
         >
@@ -263,7 +232,7 @@ export default function Dashboard({ user, onLogout }) {
       )}
 
       <div
-        className={`z-10 flex-shrink-0 bg-white dark:bg-[#13151a] overflow-hidden ${transitionClass}`}
+        className={`z-10 flex-shrink-0 bg-white/60 dark:bg-[#13151a]/40 backdrop-blur-xl overflow-hidden h-full ${transitionClass}`}
         style={{
           width: showResults ? `${chatWidth}px` : (showSidebar ? `calc(100% - ${sidebarWidth}px)` : '100%'),
         }}
@@ -289,7 +258,7 @@ export default function Dashboard({ user, onLogout }) {
             setIsResizingChat(true);
           }}
           onDoubleClick={() => setChatWidth(420)}
-          className={`z-20 w-[1px] cursor-col-resize transition-colors duration-200 relative flex-shrink-0 ${isResizingChat ? 'bg-sky-500' : 'bg-gray-200 hover:bg-sky-500 dark:bg-[#1f2937] dark:hover:bg-sky-500'
+          className={`z-20 w-[1.5px] cursor-col-resize transition-all duration-200 relative flex-shrink-0 ${isResizingChat ? 'bg-sky-500 shadow-[0_0_12px_rgba(14,165,233,0.8)]' : 'bg-slate-200/50 hover:bg-sky-400 dark:bg-gray-800/40 dark:hover:bg-sky-500'
             }`}
           title="Drag to resize, double-click to reset"
         >
@@ -298,7 +267,7 @@ export default function Dashboard({ user, onLogout }) {
       )}
 
       <div
-        className={`overflow-hidden bg-gray-50 dark:bg-[#0b0c10] ${transitionClass}`}
+        className={`overflow-hidden bg-gray-50/40 dark:bg-[#0b0c10]/30 backdrop-blur-xl h-full ${transitionClass}`}
         style={{
           width: showResults ? (showSidebar ? `calc(100% - ${sidebarWidth}px - ${chatWidth}px)` : `calc(100% - ${chatWidth}px)`) : '0px',
           opacity: showResults ? 1 : 0,

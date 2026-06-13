@@ -10,7 +10,7 @@ class AgentSimulationResult(BaseModel):
     simulation_data: SimulationData
 
 
-def run_simulation_agent(user_text: str, user_id: str, session_id: str) -> AgentSimulationResult:
+def run_simulation_agent(user_text: str, user_id: str, session_id: str, agent: str = None) -> AgentSimulationResult:
     """Temporary adapter for the real simulation agent.
 
     Replace this with the agent call when the agent is wired in.
@@ -21,8 +21,10 @@ def run_simulation_agent(user_text: str, user_id: str, session_id: str) -> Agent
     wip = 17
     energy = 133
 
+    reply = f"[{agent}] processed: {user_text}" if agent else "Agent-generated simulation response."
+
     return AgentSimulationResult(
-        reply="Agent-generated simulation response.",
+        reply=reply,
         simtalk_code=SIMTALK_CODE,
         simulation_data=SimulationData(
             throughput=throughput,

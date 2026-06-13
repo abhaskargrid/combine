@@ -1,0 +1,173 @@
+# backend_agent — Walkthrough
+
+## What Was Built
+
+A new folder `backend_agent/` was created alongside the existing `backend_skills/`.
+It implements the same API surface (frontend works without changes) but with a
+**genuinely agentic** architecture — no hardcoded routing rules.
+
+---
+
+## Architecture at a Glance
+
+```
+User Query → FastAPI → Temporal: CopilotWorkflow
+                                       │
+                         ┌─────────────┴──────────────┐
+                         │   AGENTIC LOOP (max 12 steps)│
+                         │                             │
+                         │  [LLM CALL #1]              │
+                         │  run_orchestrator_activity  │
+                         │  → ToolCall(tool_name, ...)  │
+                         │         │                    │
+                         │  dispatch tool:             │
+                         │  ┌──────▼───────────────┐   │
+                         │  │ run_skill            │   │
+                         │  │  [LLM CALL #2]       │   │
+                         │  │  run_skill_activity  │   │
+                         │  └──────────────────────┘   │
+                         │  ┌───────────────────────┐  │
+                         │  │ execute_scripts       │  │
+                         │  │  COM → Plant Sim      │  │
+                         │  │  → errors → context   │  │ ← NEW: errors fed back
+                         │  └───────────────────────┘  │
+                         │  ┌───────────────────────┐  │
+                         │  │ get_kpis              │  │ ← NEW
+                         │  │  COM → PS statistics  │  │
+                         │  └───────────────────────┘  │
+                         │  ┌───────────────────────┐  │
+                         │  │ done                  │  │
+                         │  │  → final_answer       │  │
+                         │  └───────────────────────┘  │
+                         └─────────────────────────────┘
+```
+
+---
+
+## File-by-File Explanation
+
+### `models/schemas.py`
+**What:** All Pydantic data models.  
+**Key additions:**
+- `ToolCall` — the orchestrator returns this (not a fixed "action" enum). Has `tool_name`, `skill_id`, `final_answer`, `reasoning`.
+- `KPIResult` / `StationKPI` — structured output from `get_kpi_activity`
+- `DebugOutput` — root cause, blocking chain, fix options, corrected scripts
+- `OptimizeOutput` — parameters to vary, recommendation, scripts_to_apply
+- `ExecutionError` — structured failed-script info fed back to agent
+
+---
+
+### `core/gemini_client.py`
+**What:** Gemini API wrapper + dynamic model selection.  
+**Key addition:** `select_model_for_query()` — returns `gemini-2.5-pro` for queries containing optimization/debug keywords, otherwise `gemini-2.5-flash`.
+
+---
+
+### `agents/orchestrator_agent.py`
+**What:** THE BRAIN. LLM CALL #1 per loop iteration.  
+**What changed:**
+- **REMOVED** hardcoded RULE A / RULE B / RULE C from the prompt
+- **ADDED** `_format_execution_errors()` — dedicated section for errors in the prompt
+- **ADDED** `_format_step_history()` — rich step history with output details
+- The LLM now gets: goal + tools + history + errors → reasons freely → returns `ToolCall`
+- No rules means: if scripts fail, the LLM decides to call `debug` or `review` on its own
+
+---
+
+### `agents/executor_agent.py`
+**What:** Skill runner. LLM CALL #2 per loop iteration.  
+**What changed:**
+- Dynamic model: `debug` and `optimize` skills always use `gemini-2.5-pro`
+- Error context: `context["last_execution_error"]` → maps to `{error_context}` in skill prompts
+- KPI context: `context["kpis"]` → maps to `{kpi_context}` in the optimize skill prompt
+
+---
+
+### `activities/ps_activities.py`
+**What:** Temporal activities for Plant Simulation COM operations.  
+**What changed:**
+- `execute_scripts_activity` now returns `failed_scripts: list[dict]` — structured errors per failed script
+- `get_kpi_activity` — **NEW**: reads PS statistics objects (throughput, utilization, WIP, blocked %)
+
+---
+
+### `activities/agent_activities.py`
+**What:** Temporal wrappers for orchestrator + executor (makes them retryable).  
+**No logic change** — just wrappers. All intelligence is in the agent files.
+
+---
+
+### `workflows/copilot_workflow.py`
+**What:** The durable agentic loop.  
+**What changed:**
+- **Dispatches `get_kpis` tool** — new `elif tool_name == "get_kpis"` branch
+- **Error injection:** after `execute_scripts` fails, builds `context["last_execution_error"]` from `failed_scripts`
+- **Script routing:** debug/review/optimize outputs auto-promoted to `context["scripts"]` for next execution
+- No routing logic beyond tool dispatch — the orchestrator decides everything
+
+---
+
+### `skills/debug/skill.md` ← NEW
+**What:** Debug Agent prompt.  
+**Used when:** Orchestrator detects execution errors that look like simulation logic errors.  
+**Output:** `DebugOutput` — root_cause, chain, fix_options, corrected_scripts, explanation.  
+**Model:** `gemini-2.5-pro` (set in executor_agent.py for this skill ID)
+
+---
+
+### `skills/optimize/skill.md` ← NEW
+**What:** Optimizer Agent prompt.  
+**Used when:** Orchestrator decides to optimize after get_kpis returns baseline KPIs.  
+**Output:** `OptimizeOutput` — parameters_to_vary, recommendation, scripts_to_apply, expected_improvement.  
+**Model:** `gemini-2.5-pro`
+
+---
+
+## The Two LLM Calls Per Loop Iteration
+
+| Call | Where | Schema | Model | When |
+|---|---|---|---|---|
+| **#1** Orchestrator | `orchestrator_agent.py` | `ToolCall` | flash or pro | Every iteration |
+| **#2** Skill Executor | `executor_agent.py` | Skill-specific | flash or pro | When tool=`run_skill` |
+
+---
+
+## The New Optimize Loop (Full Cycle)
+
+```
+User: "maximize throughput"
+  │
+  ├── [1] Orchestrator → run_skill/build_and_run  (build a baseline model)
+  ├── [2] Skill: build_and_run → scripts generated
+  ├── [3] Orchestrator → execute_scripts           (run scripts in PS)
+  ├── [4] Orchestrator → get_kpis                  (read current performance)
+  ├── [5] Orchestrator → run_skill/optimize        (analyze KPIs, recommend changes)
+  ├── [6] Skill: optimize → scripts_to_apply       (parameter change scripts)
+  ├── [7] Orchestrator → execute_scripts           (apply recommended changes)
+  ├── [8] Orchestrator → get_kpis                  (verify improvement)
+  ├── [9] Orchestrator → run_skill/explain         (summarize results)
+  └── [10] Orchestrator → done                     (return final answer)
+```
+
+---
+
+## To Start
+
+```powershell
+cd c:\Users\abhaskar\Desktop\check\backend_agent
+py start_all.py
+```
+
+Or manually:
+```powershell
+# Terminal 1
+temporal server start-dev
+
+# Terminal 2
+cd backend_agent
+py -m uvicorn main:app --port 8000
+
+# Terminal 3
+cd backend_agent
+py worker.py
+```

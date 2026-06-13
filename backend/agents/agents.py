@@ -61,24 +61,24 @@ PLANT_MODEL = {
         # {"from": "Station_3", "to": "Drain", "type": "CONNECTED_TO"}
 
 
-        {"from": "Source", "to": "Station_1", "type": "CONNECTED_TO"},
-        {"from": "Station_1", "to": "Buffer_Station_1_Station_2", "type": "CONNECTED_TO"},
-        {"from": "Buffer_Station_1_Station_2", "to": "Station_2", "type": "CONNECTED_TO"},
-        {"from": "Buffer_Station_1_Station_2", "to": "Station_3", "type": "CONNECTED_TO"},
-        {"from": "Station_2", "to": "Buffer_Station_2_Station_3", "type": "CONNECTED_TO"},
-        {"from": "Station_3", "to": "New_Buffer_Station_2_Station_3", "type": "CONNECTED_TO"},
-        {"from": "Buffer_Station_2_Station_3", "to": "Drain", "type": "CONNECTED_TO"},
-        {"from": "New_Buffer_Station_2_Station_3", "to": "Drain", "type": "CONNECTED_TO"}
-        
-
         # {"from": "Source", "to": "Station_1", "type": "CONNECTED_TO"},
         # {"from": "Station_1", "to": "Buffer_Station_1_Station_2", "type": "CONNECTED_TO"},
         # {"from": "Buffer_Station_1_Station_2", "to": "Station_2", "type": "CONNECTED_TO"},
+        # {"from": "Buffer_Station_1_Station_2", "to": "Station_3", "type": "CONNECTED_TO"},
         # {"from": "Station_2", "to": "Buffer_Station_2_Station_3", "type": "CONNECTED_TO"},
-        # {"from": "Buffer_Station_2_Station_3", "to": "Station_3", "type": "CONNECTED_TO"},
-        # {"from": "Station_3", "to": "Drain", "type": "CONNECTED_TO"},
-        # {"from": "Station_2", "to": "New_Buffer_Station_2_Station_3", "type": "CONNECTED_TO"},
-        # {"from": "New_Buffer_Station_2_Station_3", "to": "Station_3", "type": "CONNECTED_TO"}
+        # {"from": "Station_3", "to": "New_Buffer_Station_2_Station_3", "type": "CONNECTED_TO"},
+        # {"from": "Buffer_Station_2_Station_3", "to": "Drain", "type": "CONNECTED_TO"},
+        # {"from": "New_Buffer_Station_2_Station_3", "to": "Drain", "type": "CONNECTED_TO"}
+        
+
+        {"from": "Source", "to": "Station_1", "type": "CONNECTED_TO"},
+        {"from": "Station_1", "to": "Buffer_Station_1_Station_2", "type": "CONNECTED_TO"},
+        {"from": "Buffer_Station_1_Station_2", "to": "Station_2", "type": "CONNECTED_TO"},
+        {"from": "Station_2", "to": "Buffer_Station_2_Station_3", "type": "CONNECTED_TO"},
+        {"from": "Buffer_Station_2_Station_3", "to": "Station_3", "type": "CONNECTED_TO"},
+        {"from": "Station_3", "to": "Drain", "type": "CONNECTED_TO"},
+        {"from": "Station_2", "to": "New_Buffer_Station_2_Station_3", "type": "CONNECTED_TO"},
+        {"from": "New_Buffer_Station_2_Station_3", "to": "Station_3", "type": "CONNECTED_TO"}
     ]
 }
 

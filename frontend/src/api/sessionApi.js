@@ -19,9 +19,9 @@ export const sessionApi = {
     }),
 
   // user_id is now derived from the JWT on the backend
-  sendMessage: async (sessionId, text) =>
+  sendMessage: async (sessionId, text, agent) =>
     request(`/sessions/${sessionId}/messages`, {
       method: 'POST',
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, agent }),
     }),
 };

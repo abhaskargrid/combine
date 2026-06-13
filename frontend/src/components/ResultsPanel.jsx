@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ExternalLink, Activity, Zap, Clock, Box as BoxIcon, TrendingUp, TrendingDown, Sun, Moon, HelpCircle, BarChart2 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import PlantFlowchart from './PlantFlowchart';
+import { FactoryScene } from './Factory3D/FactoryScene';
 import { plantModelApi } from '../api/plantModelApi';
 import { useTheme } from '../context/ThemeContext';
 
@@ -27,6 +28,7 @@ const TABS = ['Overview', 'Model View'];
 
 export default function ResultsPanel({ data, activeSession, activeSessionObj, activeSessionLabel, messages = [], simtalkCode = '', onUpdateProjectName }) {
   const [activeTab, setActiveTab] = useState('Overview');
+  const [viewMode, setViewMode] = useState('3D'); // Default to 3D Digital Twin mode to showcase visualization
   const { theme, toggleTheme } = useTheme();
 
   // ── Plant model: fetched from backend ────────────────────────────────────
@@ -143,7 +145,7 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
   };
 
   return (
-    <div className="p-6 h-full flex flex-col bg-gray-50 dark:bg-[#0b0c10] transition-colors duration-300">
+    <div className="p-6 h-full flex flex-col bg-transparent transition-colors duration-300">
       {/* Top bar */}
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-4 text-gray-500 dark:text-gray-400">
@@ -184,7 +186,7 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
       {/* Title + actions */}
       <div className="flex justify-between items-end mb-6">
         <div className="flex items-center gap-3">
-          <div className="bg-sky-50 dark:bg-[#1a1d27] p-2.5 rounded-xl border border-sky-100 dark:border-[#1f2937] flex items-center justify-center">
+          <div className="bg-sky-50/50 dark:bg-[#1a1d27]/40 p-2.5 rounded-xl border border-sky-100/30 dark:border-[#1f2937]/50 backdrop-blur-md flex items-center justify-center">
             <BarChart2 size={24} className="text-sky-600 dark:text-sky-400" />
           </div>
           <div>
@@ -196,7 +198,7 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
           <button
             onClick={handleExportReport}
             disabled={!hasExportData}
-            className="flex items-center gap-2 px-4 py-2.5 bg-sky-600 text-white rounded-xl text-sm hover:bg-sky-700 transition disabled:opacity-50 cursor-pointer shadow-md shadow-sky-600/10"
+            className="flex items-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 dark:bg-sky-600/90 dark:hover:bg-sky-600 text-white rounded-xl text-sm transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 cursor-pointer shadow-md shadow-sky-600/10"
           >
             <ExternalLink size={14} /> Export Report
           </button>
@@ -204,16 +206,17 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-6 border-b border-slate-200 dark:border-[#1f2937] mb-6 text-sm">
+      <div className="bg-slate-200/50 dark:bg-gray-800/40 p-1 rounded-xl w-fit flex gap-1 mb-6 text-sm">
         {TABS.map((tab) => (
           <button
             key={tab}
             id={`tab-${tab.toLowerCase().replace(/\s+/g, '-')}`}
             onClick={() => setActiveTab(tab)}
-            className={`pb-3 font-semibold transition-colors cursor-pointer ${activeTab === tab
-                ? 'border-b-2 border-sky-600 text-sky-600 dark:border-sky-500 dark:text-sky-400'
-                : 'text-slate-500 hover:text-slate-700 dark:hover:text-gray-300'
-              }`}
+            className={`px-4 py-1.5 rounded-lg font-semibold transition-all duration-300 cursor-pointer ${
+              activeTab === tab
+                ? 'bg-sky-600 text-white shadow-sm shadow-sky-600/20'
+                : 'text-slate-600 dark:text-gray-400 hover:text-slate-800 dark:hover:text-white'
+            }`}
           >
             {tab}
           </button>
@@ -223,14 +226,14 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
       {/* ── Overview Tab ──────────────────────────────────────────────────────── */}
       {activeTab === 'Overview' && (
         <div className="flex-1 space-y-6">
-          <div className="bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-2xl p-5 shadow-sm shadow-slate-100/50 dark:shadow-none transition-all duration-300">
+          <div className="bg-white/60 dark:bg-[#131722]/30 backdrop-blur-md border border-slate-200/30 dark:border-gray-800/40 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300">
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-gray-900 dark:text-white font-bold text-sm">SimTalk Code</h3>
               </div>
             </div>
             {/* Theme-responsive code block */}
-            <pre className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 transition-colors duration-300 font-mono shadow-inner shadow-slate-200/50 dark:shadow-black/40">
+            <pre className="overflow-x-auto rounded-xl border border-slate-200/50 bg-slate-50/70 p-4 text-xs leading-6 text-slate-800 dark:border-gray-800/60 dark:bg-[#090d16]/70 dark:text-slate-200 transition-colors duration-300 font-mono shadow-inner">
               <code>{visibleSimtalk}</code>
             </pre>
           </div>
@@ -239,7 +242,10 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
             <h3 className="text-gray-900 dark:text-white font-bold text-sm mb-4">Key Performance Indicators (KPIs)</h3>
             <div className="flex flex-wrap gap-4">
               {kpis.map((kpi, i) => (
-                <div key={i} className="flex-1 min-w-[140px] bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-xl p-4 shadow-sm shadow-slate-100/40 dark:shadow-none hover:shadow-md hover:border-slate-300 dark:hover:border-gray-700 transition-all duration-300">
+                <div
+                  key={i}
+                  className="flex-1 min-w-[140px] bg-white/60 dark:bg-[#131722]/30 backdrop-blur-md border border-slate-200/30 dark:border-gray-800/40 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-sky-500/30 dark:hover:border-sky-500/30 hover:scale-[1.02] transition-all duration-300"
+                >
                   <div className="flex items-center gap-2 mb-2">
                     <kpi.icon size={14} className={`${kpi.color} flex-shrink-0`} />
                     <span className="text-xs text-slate-500 dark:text-gray-400 font-medium">{kpi.label}</span>
@@ -262,7 +268,9 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
           </div>
 
           <div className="flex flex-wrap gap-6 pb-6">
-            <div className="flex-[2_2_0%] min-w-[300px] bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-2xl p-5 shadow-sm shadow-slate-100/40 dark:shadow-none hover:shadow-md transition-all duration-300">
+            <div
+              className="flex-[2_2_0%] min-w-[300px] bg-white/60 dark:bg-[#131722]/30 backdrop-blur-md border border-slate-200/30 dark:border-gray-800/40 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-slate-300 dark:hover:border-gray-700/60 transition-all duration-300"
+            >
               <h3 className="text-gray-900 dark:text-white font-bold text-sm mb-4">Throughput Over Time</h3>
               <div className="h-48">
                 <ResponsiveContainer width="100%" height="100%">
@@ -276,7 +284,9 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
               </div>
             </div>
 
-            <div className="flex-[1_1_0%] min-w-[220px] bg-white border border-slate-200/80 dark:bg-[#13151a] dark:border-[#1f2937] rounded-2xl p-5 shadow-sm shadow-slate-100/40 dark:shadow-none hover:shadow-md transition-all duration-300">
+            <div
+              className="flex-[1_1_0%] min-w-[220px] bg-white/60 dark:bg-[#131722]/30 backdrop-blur-md border border-slate-200/30 dark:border-gray-800/40 rounded-2xl p-5 shadow-sm hover:shadow-md hover:border-slate-300 dark:hover:border-gray-700/60 transition-all duration-300"
+            >
               <h3 className="text-gray-900 dark:text-white font-bold text-sm mb-4">Resource Utilization</h3>
               <div className="h-48 flex items-center justify-center relative">
                 <ResponsiveContainer width="100%" height="100%">
@@ -299,11 +309,36 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
       {/* ── Model View Tab ────────────────────────────────────────────────────── */}
       {activeTab === 'Model View' && (
         <div className="flex-1 overflow-auto pb-6">
-          <div className="mb-4">
-            <h3 className="text-gray-900 dark:text-white font-medium text-sm">Plant Model Topology</h3>
-            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">
-              Auto-generated from plant JSON. Hover a node to inspect its properties and connections.
-            </p>
+          <div className="mb-4 flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 className="text-gray-900 dark:text-white font-medium text-sm">Plant Model Topology</h3>
+              <p className="text-xs text-slate-500 dark:text-gray-400 mt-1">
+                Auto-generated from plant JSON. Select view mode to inspect.
+              </p>
+            </div>
+            {/* View Mode Toggle Switcher */}
+            <div className="bg-slate-200/50 dark:bg-gray-800/40 p-1 rounded-xl flex gap-1 text-xs select-none">
+              <button
+                onClick={() => setViewMode('2D')}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                  viewMode === '2D'
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'text-slate-650 dark:text-gray-450 hover:text-slate-905 dark:hover:text-white'
+                }`}
+              >
+                2D Flowchart
+              </button>
+              <button
+                onClick={() => setViewMode('3D')}
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                  viewMode === '3D'
+                    ? 'bg-sky-600 text-white shadow-sm'
+                    : 'text-slate-650 dark:text-gray-450 hover:text-slate-905 dark:hover:text-white'
+                }`}
+              >
+                3D Digital Twin
+              </button>
+            </div>
           </div>
           {plantModelLoading && (
             <div className="flex items-center justify-center h-48 text-gray-500 text-sm">
@@ -316,7 +351,11 @@ export default function ResultsPanel({ data, activeSession, activeSessionObj, ac
             </div>
           )}
           {plantModel && !plantModelLoading && (
-            <PlantFlowchart plantModel={plantModel} />
+            viewMode === '2D' ? (
+              <PlantFlowchart plantModel={plantModel} />
+            ) : (
+              <FactoryScene plantModel={plantModel} />
+            )
           )}
         </div>
       )}

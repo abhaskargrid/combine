@@ -341,10 +341,10 @@ function Legend({ theme = 'dark' }) {
       flexWrap: 'wrap',
       gap: '12px 16px',
       padding: '10px 16px',
-      background: theme === 'dark' ? '#0d0f14' : '#f9fafb',
-      borderTop: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
-      borderBottomLeftRadius: '12px', borderBottomRightRadius: '12px',
-      transition: 'background-color 0.3s, border-color 0.3s',
+      background: theme === 'dark' ? 'rgba(19, 23, 34, 0.2)' : 'rgba(249, 250, 251, 0.3)',
+      borderTop: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
+      borderBottomLeftRadius: '16px', borderBottomRightRadius: '16px',
+      transition: 'all 0.3s ease-in-out',
     }}>
       {items.map(({ label, style }) => (
         <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -452,25 +452,27 @@ export default function PlantFlowchart({ plantModel }) {
 
   return (
     <div style={{
-      background: theme === 'dark' ? '#0d0f14' : '#ffffff',
-      borderRadius: '12px',
-      border: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
+      background: theme === 'dark' ? 'rgba(19, 23, 34, 0.35)' : 'rgba(255, 255, 255, 0.65)',
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+      borderRadius: '16px',
+      border: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
       overflow: 'hidden',
       display: 'flex',
       flexDirection: 'column',
-      transition: 'background-color 0.3s, border-color 0.3s',
+      transition: 'all 0.3s ease-in-out',
     }}>
       {/* Header */}
       <div style={{
         padding: '12px 16px',
-        borderBottom: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
+        borderBottom: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
-        background: theme === 'dark' ? '#0d0f14' : '#f9fafb',
-        transition: 'background-color 0.3s, border-color 0.3s',
+        background: theme === 'dark' ? 'rgba(19, 23, 34, 0.2)' : 'rgba(249, 250, 251, 0.3)',
+        transition: 'all 0.3s ease-in-out',
       }}>
         <div>
           <span style={{ fontSize: 13, fontWeight: 700, color: theme === 'dark' ? '#f9fafb' : '#111827' }}>Plant Model Graph</span>
@@ -488,13 +490,14 @@ export default function PlantFlowchart({ plantModel }) {
             title="Zoom out (−15%)"
             style={{
               width: 26, height: 26, borderRadius: 6,
-              background: theme === 'dark' ? '#1f2937' : '#f3f4f6',
-              border: theme === 'dark' ? '1px solid #374151' : '1px solid #d1d5db',
+              background: theme === 'dark' ? 'rgba(31, 41, 55, 0.5)' : 'rgba(243, 244, 246, 0.6)',
+              border: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(0, 0, 0, 0.15)',
               color: zoom <= ZOOM_MIN ? (theme === 'dark' ? '#4b5563' : '#9ca3af') : (theme === 'dark' ? '#d1d5db' : '#374151'),
               fontSize: 15, lineHeight: 1,
               cursor: zoom <= ZOOM_MIN ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
+              transition: 'all 0.15s ease',
             }}
           >−</button>
 
@@ -515,14 +518,14 @@ export default function PlantFlowchart({ plantModel }) {
               title="Type a zoom % and press Enter"
               style={{
                 width: 52, height: 26, borderRadius: 6,
-                background: theme === 'dark' ? '#0b0c10' : '#ffffff',
-                border: theme === 'dark' ? '1px solid #374151' : '1px solid #d1d5db',
+                background: theme === 'dark' ? 'rgba(9, 13, 22, 0.4)' : 'rgba(255, 255, 255, 0.5)',
+                border: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(0, 0, 0, 0.15)',
                 color: theme === 'dark' ? '#e5e7eb' : '#111827',
                 fontSize: 11, fontWeight: 600,
                 textAlign: 'right', paddingRight: 18, paddingLeft: 4,
                 outline: 'none', cursor: 'text',
                 letterSpacing: '0.02em',
-                transition: 'border-color 0.15s',
+                transition: 'all 0.15s ease',
               }}
               onFocus={(e) => { e.target.style.borderColor = '#8b5cf6'; e.target.select(); }}
             />
@@ -539,8 +542,8 @@ export default function PlantFlowchart({ plantModel }) {
             title="Reset to 100%"
             style={{
               width: 26, height: 26, borderRadius: 6,
-              background: zoom === 1 ? (theme === 'dark' ? '#1a1033' : '#f3e8ff') : (theme === 'dark' ? '#1f2937' : '#f3f4f6'),
-              border: `1px solid ${zoom === 1 ? '#8b5cf6' : (theme === 'dark' ? '#374151' : '#d1d5db')}`,
+              background: zoom === 1 ? (theme === 'dark' ? 'rgba(26, 16, 51, 0.6)' : 'rgba(243, 232, 255, 0.7)') : (theme === 'dark' ? 'rgba(31, 41, 55, 0.5)' : 'rgba(243, 244, 246, 0.6)'),
+              border: `1px solid ${zoom === 1 ? '#8b5cf6' : (theme === 'dark' ? 'rgba(255, 255, 255, 0.15)' : 'rgba(0, 0, 0, 0.15)')}`,
               color: '#8b5cf6',
               fontSize: 10, cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -556,13 +559,14 @@ export default function PlantFlowchart({ plantModel }) {
             title="Zoom in (+15%)"
             style={{
               width: 26, height: 26, borderRadius: 6,
-              background: theme === 'dark' ? '#1f2937' : '#f3f4f6',
-              border: theme === 'dark' ? '1px solid #374151' : '1px solid #d1d5db',
+              background: theme === 'dark' ? 'rgba(31, 41, 55, 0.5)' : 'rgba(243, 244, 246, 0.6)',
+              border: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid rgba(0, 0, 0, 0.15)',
               color: zoom >= ZOOM_MAX ? (theme === 'dark' ? '#4b5563' : '#9ca3af') : (theme === 'dark' ? '#d1d5db' : '#374151'),
               fontSize: 15, lineHeight: 1,
               cursor: zoom >= ZOOM_MAX ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               flexShrink: 0,
+              transition: 'all 0.15s ease',
             }}
           >+</button>
         </div>
@@ -598,7 +602,7 @@ export default function PlantFlowchart({ plantModel }) {
             <svg
               width={svgWidth}
               height={svgHeight}
-              style={{ display: 'block', background: theme === 'dark' ? '#0b0c10' : '#ffffff', transition: 'background-color 0.3s' }}
+              style={{ display: 'block', background: theme === 'dark' ? 'rgba(11, 12, 16, 0.15)' : 'rgba(255, 255, 255, 0.2)', transition: 'background-color 0.3s' }}
             >
               {/* Defs: reusable arrow markers */}
               <defs>
@@ -697,13 +701,13 @@ export default function PlantFlowchart({ plantModel }) {
         return (
           <div style={{
             padding: '8px 16px',
-            background: theme === 'dark' ? '#13151a' : '#f9fafb',
-            borderTop: theme === 'dark' ? '1px solid #1f2937' : '1px solid #e5e7eb',
+            background: theme === 'dark' ? 'rgba(19, 21, 26, 0.25)' : 'rgba(249, 250, 251, 0.35)',
+            borderTop: theme === 'dark' ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.08)',
             display: 'flex',
             alignItems: 'center',
             gap: 16,
             flexWrap: 'wrap',
-            transition: 'background-color 0.3s, border-color 0.3s',
+            transition: 'all 0.3s ease-in-out',
           }}>
             <span style={{ fontSize: 11, fontWeight: 700, color: style.textColor }}>
               {node.name}

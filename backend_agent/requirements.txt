@@ -1,0 +1,8 @@
+temporalio
+fastapi
+uvicorn
+python-dotenv
+google-genai
+pydantic
+pywin32
+pythoncom

@@ -30,7 +30,7 @@ def create_message(
         }
     )
 
-    agent_result = run_simulation_agent(req.text, user_id, session_id)
+    agent_result = run_simulation_agent(req.text, user_id, session_id, agent=req.agent)
     ai_row = insert_chat_message(
         {
             "session_id": session_id,
